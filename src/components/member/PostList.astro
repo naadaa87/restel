@@ -1,0 +1,22 @@
+---
+import type { Locale } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { getPlatform } from '@/lib/platform';
+import { gradeOf } from '@/lib/members';
+import { excerpt, type PostRow } from '@/lib/community';
+import { fmtDate } from '@/lib/text';
+interface Props { lang: Locale; rows: PostRow[]; showBoard?: boolean; showExcerpt?: boolean }
+const { lang, rows, showBoard = true, showExcerpt = true } = Astro.props;
+const p = getPlatform(lang);
+---
+<ul class="post-list">
+  {rows.map((r) => { const left = r.mstatus === 'left'; const g = gradeOf(r.mpoints || 0); return (
+    <li>
+      <a href={localizePath(`/community/post/${r.id}`, lang)}>
+        <span class="post-list__title">{r.pinned ? <span class="tag">{p.community.pinned}</span> : null}{showBoard && <span class="post-list__board">{(p.community.boards as any)[r.board]?.name}</span>}{r.title}{r.comments > 0 && <span class="post-list__cnt">[{r.comments}]</span>}</span>
+        {showExcerpt && <span class="post-list__ex">{excerpt(r.body, 90)}</span>}
+        <span class="small muted post-list__meta"><span>{left ? p.community.byLeft : <>{r.avatar} {r.nickname} <span title={(p.grades as any)[g.key]}>{g.icon}</span></>}</span><span>{fmtDate(r.created_at.slice(0, 10), lang)}</span><span>{p.community.views} {r.views}</span><span>♥ {r.likes}</span></span>
+      </a>
+    </li>
+  ); })}
+</ul>

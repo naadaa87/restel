@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "find": "Buscar espacios",
+    "themes": "Temas",
+    "community": "Comunidad",
+    "ranking": "Ranking",
+    "login": "Entrar",
+    "signup": "Registrarse",
+    "my": "Mi página",
+    "logout": "Salir",
+    "glossary": "Glosario del descanso"
+  },
+  "themes": {
+    "rest": {
+      "name": "Descanso",
+      "desc": "Un rato en el que no hay que hacer nada. Una siesta, una o dos horas tranquilas."
+    },
+    "healing": {
+      "name": "Bienestar",
+      "desc": "Tiempo para soltar la tensión. Té, calor, naturaleza, un día lento."
+    },
+    "meditation": {
+      "name": "Meditación",
+      "desc": "Tiempo para ordenar la respiración y dejar los pensamientos. Sesiones guiadas, cuencos, silencio."
+    },
+    "refresh": {
+      "name": "Recarga",
+      "desc": "Recargar antes de seguir: antes de un vuelo, entre planes, entre un trabajo y otro."
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Espacio de descanso por horas",
+      "short": "REST",
+      "desc": "Se alquila unas horas. Todas las sesiones terminan antes de medianoche."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "Una noche de descanso en un local registrado como alojamiento."
+    }
+  },
+  "home": {
+    "kicker": "DESCANSO · BIENESTAR · MEDITACIÓN · RECARGA",
+    "platformTitle": "Espacios para descansar, en un solo lugar",
+    "platformSub": "RESTEL es una plataforma de lugares a los que se va a descansar: desde espacios que se alquilan unas horas hasta RESTEL STAY para una noche. Busca por tema y por región.",
+    "findCta": "Buscar espacios",
+    "themeTitle": "Cuatro formas de descansar",
+    "themeSub": "Elige el descanso que necesitas hoy.",
+    "telTitle": "Hotel, motel, hostal y Restel",
+    "telBody": "«-tel» no es el nombre de un edificio, sino de una manera de hacer una pausa. Un Restel no es un sitio para quedarse a dormir ni para reunirse: es «un lugar al que se va a descansar». Está entre el alquiler de espacios y la estancia, y gira solo en torno al descanso.",
+    "telItems": [
+      {
+        "name": "Hotel",
+        "body": "Una pausa con servicio y formalidad"
+      },
+      {
+        "name": "Motel",
+        "body": "Una pausa en la carretera"
+      },
+      {
+        "name": "Hostal",
+        "body": "Una pausa compartida entre viajeros"
+      },
+      {
+        "name": "Restel",
+        "body": "Un espacio al que se va a descansar"
+      }
+    ],
+    "communityTitle": "Gente que comparte su descanso",
+    "communityBody": "Los miembros comparten cómo descansan, los sitios tranquilos que han encontrado y sus dudas. Publicar y pasar lista suma Rest Points, que suben tu nivel y desbloquean insignias.",
+    "communityCta": "Ir a la comunidad",
+    "rankingCta": "Ranking de la semana",
+    "joinCta": "Regístrate y recibe 100 Rest Points",
+    "hostTitle": "¿Gestionas un espacio pensado para descansar?",
+    "hostBody": "Una sala de meditación, una estancia de bienestar, un lounge tranquilo o un espacio vacío a ciertas horas. Publícalo en RESTEL para presentarlo en 12 idiomas y gestionar solicitudes y consultas en el centro de anfitriones.",
+    "telKicker": "THE FOURTH -TEL"
+  },
+  "find": {
+    "title": "Buscar espacios",
+    "lead": "Busca espacios de descanso, bienestar, meditación y recarga por tema, región y tipo.",
+    "all": "Todos",
+    "kind": "Tipo",
+    "theme": "Tema",
+    "region": "Región",
+    "count": "{n} espacios",
+    "reset": "Quitar filtros",
+    "empty": "Todavía no hay espacios que cumplan estos filtros.",
+    "emptyCta": "Si gestionas un espacio de descanso en esta zona, solicita publicarlo.",
+    "new": "Nuevo",
+    "reviews": "{n} reseñas",
+    "wishes": "{n} guardados"
+  }
+}

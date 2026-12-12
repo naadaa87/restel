@@ -2,26 +2,59 @@
 import Base from '@/layouts/Base.astro';
 import SpaceCard from '@/components/SpaceCard.astro';
 import type { Locale } from '@/config/site';
+import { site } from '@/config/site';
 import { pageSeo } from '@/lib/seo';
-import { getDict } from '@/i18n';
+import { getDict, localizePath } from '@/i18n';
+import { fmt } from '@/lib/text';
+import { getPlatform, THEMES, THEME_ICON, KINDS, SIDO, sidoName, isTheme } from '@/lib/platform';
 import type { SpaceView } from '@/lib/spaces';
 
-interface Props { lang: Locale; spaces: SpaceView[] }
-const { lang, spaces } = Astro.props;
+interface Props { lang: Locale; spaces: SpaceView[]; ratings?: Record<string, { n: number; avg: number }>; filter?: { kind: string; theme: string; region: string } }
+const { lang, spaces, ratings = {}, filter = { kind: '', theme: '', region: '' } } = Astro.props;
 const t = getDict(lang);
+const p = getPlatform(lang);
 const seo = pageSeo(t, 'spaces');
-const partners = spaces.filter((s) => s.type === 'partner');
+const L = (x: string) => localizePath(x, lang);
+const f = { kind: filter.kind === 'rest' || filter.kind === 'stay' ? filter.kind : '', theme: isTheme(filter.theme) ? filter.theme : '', region: SIDO.some((s) => s.code === filter.region) ? filter.region : '' };
+const filtered = spaces.filter((s) => (!f.kind || s.kind === f.kind) && (!f.theme || s.themes.includes(f.theme)) && (!f.region || s.sido === f.region));
+const regions = SIDO.filter((s) => spaces.some((x) => x.sido === s.code));
+const url = (o: Partial<typeof f>) => { const q = new URLSearchParams(Object.entries({ ...f, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return L('/spaces') + (q ? '?' + q : ''); };
+const active = !!(f.kind || f.theme || f.region);
+const listLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: p.find.title, numberOfItems: filtered.length,
+  itemListElement: filtered.slice(0, 30).map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: site.url + L(`/spaces/${s.slug}`), name: s.name })) };
 ---
-<Base lang={lang} path="/spaces" title={t.spaces.title} fullTitle={seo.fullTitle} description={seo.description || t.spaces.lead} keywords={seo.keywords}>
+<Base lang={lang} path="/spaces" title={p.find.title} fullTitle={seo.fullTitle} description={seo.description || p.find.lead} keywords={seo.keywords} jsonLd={[listLd]} noindex={active}>
   <section class="section">
     <div class="container">
-      <span class="kicker">{t.nav.spaces}</span>
-      <h1 class="h1" style="font-size:clamp(30px,4.5vw,46px)">{t.spaces.title}</h1>
-      <p class="lead" style="margin:16px 0 36px">{t.spaces.lead}</p>
-      <div class="grid grid--3">
-        {spaces.map((s) => <SpaceCard lang={lang} space={s} />)}
+      <span class="kicker">{p.home.kicker}</span>
+      <h1 class="h1" style="font-size:clamp(30px,4.5vw,46px)">{p.find.title}</h1>
+      <p class="lead" style="margin:16px 0 28px">{p.find.lead}</p>
+
+      <div class="filters">
+        <div class="filters__row"><span class="filters__label">{p.find.theme}</span>
+          <div class="chips"><a class={`chip ${!f.theme ? 'is-on' : ''}`} href={url({ theme: '' })}>{p.find.all}</a>{THEMES.map((k) => <a class={`chip ${f.theme === k ? 'is-on' : ''}`} href={url({ theme: k })}>{THEME_ICON[k]} {(p.themes as any)[k].name}</a>)}</div>
+        </div>
+        <div class="filters__row"><span class="filters__label">{p.find.kind}</span>
+          <div class="chips"><a class={`chip ${!f.kind ? 'is-on' : ''}`} href={url({ kind: '' })}>{p.find.all}</a>{KINDS.map((k) => <a class={`chip ${f.kind === k ? 'is-on' : ''}`} href={url({ kind: k })} title={(p.kinds as any)[k].desc}>{(p.kinds as any)[k].name}</a>)}</div>
+        </div>
+        {regions.length > 0 && (
+          <div class="filters__row"><span class="filters__label">{p.find.region}</span>
+            <div class="chips"><a class={`chip ${!f.region ? 'is-on' : ''}`} href={url({ region: '' })}>{p.find.all}</a>{regions.map((s) => <a class={`chip ${f.region === s.code ? 'is-on' : ''}`} href={url({ region: s.code })}>{sidoName(s.code, lang)}</a>)}</div>
+          </div>
+        )}
       </div>
-      {partners.length === 0 && <p class="muted" style="margin-top:24px">{t.spaces.empty}</p>}
+      <p class="small muted" style="margin:18px 0 14px">{fmt(p.find.count, { n: filtered.length })}{active && <> · <a class="link" href={L('/spaces')}>{p.find.reset}</a></>}</p>
+
+      {filtered.length > 0 ? (
+        <div class="grid grid--3">{filtered.map((s) => <SpaceCard lang={lang} space={s} rating={ratings[s.slug]} />)}</div>
+      ) : (
+        <div class="card card--paper center" style="padding:36px 24px"><p style="margin:0 0 6px">{p.find.empty}</p><p class="muted small" style="margin:0 0 16px">{p.find.emptyCta}</p><a class="btn btn--sage btn--sm" href={L('/hosts')}>{t.nav.hosts}</a></div>
+      )}
+
+      <div class="card card--paper host-strip">
+        <div><h2 class="h3" style="margin:0 0 6px">{p.home.hostTitle}</h2><p class="muted" style="margin:0">{p.home.hostBody}</p></div>
+        <a class="btn btn--sage" href={L('/hosts')}>{t.home.hostsCta}</a>
+      </div>
     </div>
   </section>
 </Base>

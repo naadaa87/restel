@@ -1,0 +1,76 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import PostList from '@/components/member/PostList.astro';
+import { site } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, ranking, gradeOf } from '@/lib/members';
+import { BOARDS, latestPosts, popularPosts, boardCounts, listPosts } from '@/lib/community';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+const q = (Astro.url.searchParams.get('q') || '').trim().slice(0, 40);
+let latest: any[] = [], popular: any[] = [], counts: Record<string, number> = {}, top: any[] = [], found: any = null;
+if (d) {
+  try {
+    if (q) found = await listPosts(d, { q, size: 40 });
+    else [latest, popular, counts, top] = await Promise.all([latestPosts(d, 12), popularPosts(d, 5), boardCounts(d), ranking(d, 'week', 5)]);
+  } catch (e) { console.error(e); }
+}
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: p.community.title, description: p.community.seoDesc, url: site.url + L('/community'), isPartOf: { '@type': 'WebSite', name: 'RESTEL', url: site.url } };
+---
+<Base lang={lang} path="/community" title={p.community.title} fullTitle={p.community.seoTitle} description={p.community.seoDesc} jsonLd={[ld]} hideNotice noindex={!!q}>
+  <section class="section section--tight">
+    <div class="container">
+      <div class="toolbar" style="align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div>
+          <span class="kicker">{p.nav.community}</span>
+          <h1 class="h1" style="font-size:clamp(28px,4vw,42px)">{p.community.title}</h1>
+          <p class="lead" style="margin-top:10px">{p.community.lead}</p>
+        </div>
+        <a class="btn btn--primary" href={me ? L('/community/talk/write') : L('/login') + '?next=' + encodeURIComponent(L('/community/talk/write'))} data-track="community-write">{me ? p.community.write : p.community.loginToWrite}</a>
+      </div>
+      <form method="get" class="search-row" role="search"><input name="q" value={q} placeholder={p.community.searchPh} aria-label={p.community.search} maxlength="40" /><button class="btn btn--ghost btn--sm" type="submit">{p.community.search}</button></form>
+
+      {q ? (
+        <div style="margin-top:20px">{found && found.rows.length ? <PostList lang={lang} rows={found.rows} /> : <p class="muted">{p.community.empty}</p>}</div>
+      ) : (
+        <>
+          <div class="board-grid">
+            {BOARDS.map((b) => (
+              <a class="card board-card" href={L(`/community/${b.key}`)}>
+                <span class="board-card__icon">{b.icon}</span>
+                <div><h2 class="h3" style="margin:0">{(p.community.boards as any)[b.key].name} <span class="small muted">{counts[b.key] || 0}</span></h2><p class="muted small" style="margin:2px 0 0">{(p.community.boards as any)[b.key].desc}</p></div>
+              </a>
+            ))}
+          </div>
+          <div class="comm-grid">
+            <div>
+              <h2 class="h2">{p.community.latest}</h2>
+              {latest.length ? <PostList lang={lang} rows={latest} /> : <p class="muted">{p.community.empty}</p>}
+            </div>
+            <aside>
+              <div class="card">
+                <h2 class="h3">{p.community.popular}</h2>
+                {popular.length ? <ul class="post-list post-list--compact">{popular.map((r) => <li><a href={L(`/community/post/${r.id}`)}><span class="post-list__title">{r.title}</span><span class="small muted">♥ {r.likes} · 💬 {r.comments}</span></a></li>)}</ul> : <p class="muted small">{p.community.empty}</p>}
+              </div>
+              <div class="card" style="margin-top:18px">
+                <h2 class="h3">{p.home.rankingCta}</h2>
+                {top.length ? <ol class="rank-mini">{top.map((r, i) => <li><span>{i + 1}</span><span>{r.avatar} {r.nickname} {gradeOf(r.points).icon}</span><b>{r.pts.toLocaleString()}</b></li>)}</ol> : <p class="muted small">{p.ranking.empty}</p>}
+                <a class="btn btn--ghost btn--sm" href={L('/ranking')} style="margin-top:10px">{p.nav.ranking}</a>
+              </div>
+              <div class="card card--paper" style="margin-top:18px">
+                <h2 class="h3">{p.community.guideTitle}</h2>
+                <ul class="check small" style="gap:8px">{p.community.guide.map((x: string) => <li>{x}</li>)}</ul>
+              </div>
+            </aside>
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+</Base>

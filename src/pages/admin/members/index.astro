@@ -1,0 +1,117 @@
+---
+export const prerender = false;
+import Portal from '@/layouts/Portal.astro';
+import { db, audit } from '@/lib/db';
+import { flash, redirectWith, str, num } from '@/lib/portal';
+import { sameOrigin } from '@/lib/auth';
+import { fmtDate } from '@/lib/text';
+import { listMembers, memberStats, gradeOf, getMember, award, setMemberStatus, pointLogs, badgesOf, BADGES, POINT_RULES } from '@/lib/members';
+import { countryName, flag } from '@/lib/analytics';
+
+const me = (Astro.locals as any).admin;
+const d = await db(Astro.locals);
+if (!d) return redirectWith('/admin', undefined, '데이터베이스가 연결되지 않았습니다.');
+const { msg, err } = flash(Astro.url);
+const sp = Astro.url.searchParams;
+const q = (sp.get('q') || '').trim(), status = sp.get('status') || '', sort = sp.get('sort') || '';
+const viewId = Number(sp.get('id')) || 0;
+const self = '/admin/members' + (viewId ? `?id=${viewId}` : '');
+if (Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) return redirectWith(self, undefined, '잘못된 요청입니다.');
+  const fd = await Astro.request.formData();
+  const id = num(fd, 'id'); const op = str(fd, 'op');
+  const m = await getMember(d, id);
+  if (!m) return redirectWith('/admin/members', undefined, '회원을 찾을 수 없습니다.');
+  if (op === 'suspend' || op === 'activate') {
+    await setMemberStatus(d, id, op === 'suspend' ? 'suspended' : 'active', str(fd, 'note') || m.admin_note);
+    await audit(d, `admin:${me.email}`, `member.${op}`, String(id), str(fd, 'note'));
+    return redirectWith(`/admin/members?id=${id}`, op === 'suspend' ? '이용을 정지했습니다. 정지된 회원은 로그인과 글쓰기를 할 수 없습니다.' : '정지를 해제했습니다.');
+  }
+  if (op === 'points') {
+    const pts = Math.max(-100000, Math.min(100000, Math.round(Number(str(fd, 'points')) || 0)));
+    if (!pts) return redirectWith(`/admin/members?id=${id}`, undefined, '조정할 쉼표 수를 입력해 주세요. 차감은 음수로 적습니다.');
+    await award(d, id, 'admin', `${Date.now()}:${str(fd, 'reason').slice(0, 60)}`, pts);
+    await audit(d, `admin:${me.email}`, 'member.points', String(id), `${pts} / ${str(fd, 'reason')}`);
+    return redirectWith(`/admin/members?id=${id}`, `쉼표 ${pts > 0 ? '+' : ''}${pts}개를 반영했습니다.`);
+  }
+  if (op === 'note') { await d.prepare('UPDATE members SET admin_note = ? WHERE id = ?').bind(str(fd, 'note').slice(0, 500), id).run(); return redirectWith(`/admin/members?id=${id}`, '메모를 저장했습니다.'); }
+}
+const stats = await memberStats(d);
+const { rows, total } = await listMembers(d, { q, status, sort, limit: 200 });
+const one = viewId ? await getMember(d, viewId) : null;
+const oneLogs = one ? await pointLogs(d, one.id, 30) : [];
+const oneBadges = one ? await badgesOf(d, one.id) : [];
+const provKo = (s: string | null, hasPw: boolean) => [hasPw ? '이메일' : '', ...(s || '').split(',').filter(Boolean).map((x) => (x === 'google' ? '구글' : x === 'kakao' ? '카카오' : x))].filter(Boolean).join('·') || '—';
+---
+<Portal title="회원" kind="admin" user={me} current="members" msg={msg} err={err}>
+  <div class="toolbar"><h1 style="margin:0">회원</h1><a class="btn btn--ghost btn--sm" href="/admin/analytics#members">KPI 보기</a></div>
+  <div class="grid grid--4" style="margin:8px 0 20px">
+    <div class="stat"><b>{stats.members.toLocaleString()}</b><span>활동 회원 (오늘 가입 {stats.today})</span></div>
+    <div class="stat"><b>{stats.week.toLocaleString()}</b><span>최근 7일 가입</span></div>
+    <div class="stat"><b>{stats.activeWeek.toLocaleString()}</b><span>최근 7일 활동 회원 (쉼표 적립 기준)</span></div>
+    <a class="stat" href="/admin/community?tab=reports"><b>{stats.openReports}</b><span>처리할 신고 (공개 글 {stats.posts.toLocaleString()})</span></a>
+  </div>
+
+  {one && (
+    <div class="panel" style="margin-bottom:18px">
+      <div class="toolbar"><h2 class="h3" style="margin:0">{one.avatar} {one.nickname} <span class={`status status--${one.status === 'active' ? 'active' : 'declined'}`}>{one.status === 'active' ? '활동' : one.status === 'suspended' ? '정지' : '탈퇴'}</span></h2><a class="small muted" href="/admin/members">닫기 ✕</a></div>
+      <dl class="kv">
+        <dt>이메일</dt><dd>{one.email || '— (간편 로그인, 이메일 미제공)'}</dd>
+        <dt>가입</dt><dd>{fmtDate(one.created_at)} · 마지막 로그인 {one.last_login_at ? fmtDate(one.last_login_at) : '—'} · 언어 {one.lang}{one.country ? ` · ${flag(one.country)} ${countryName(one.country)}` : ''}</dd>
+        <dt>쉼표·등급</dt><dd><b>{one.points.toLocaleString()}</b> · {gradeOf(one.points).icon} {gradeOf(one.points).ko} · 연속 출석 {one.streak}일(최고 {one.best_streak}일)</dd>
+        <dt>뱃지</dt><dd>{oneBadges.length ? oneBadges.map((b) => { const x = BADGES.find((y) => y.key === b.badge); return x ? `${x.icon} ${x.ko}` : b.badge; }).join(' · ') : '—'}</dd>
+        <dt>소개</dt><dd>{one.bio || '—'}</dd>
+        <dt>마케팅 수신</dt><dd>{one.marketing ? '동의' : '미동의'}</dd>
+      </dl>
+      <div class="grid grid--2" style="align-items:start;margin-top:14px">
+        <div>
+          <form method="post" class="form" style="margin-bottom:14px">
+            <input type="hidden" name="id" value={one.id} /><input type="hidden" name="op" value="points" />
+            <div class="form__row"><div class="field"><label>쉼표 조정 <span class="help">차감은 음수</span></label><input name="points" inputmode="numeric" placeholder="예: 100 또는 -50" /></div><div class="field"><label>사유</label><input name="reason" placeholder="이벤트 당첨, 오류 보정 등" maxlength="60" /></div></div>
+            <button class="btn btn--primary btn--sm" type="submit" style="justify-self:start">반영</button>
+          </form>
+          <form method="post" class="form">
+            <input type="hidden" name="id" value={one.id} />
+            <div class="field"><label>운영 메모 (회원에게 보이지 않음)</label><textarea name="note" rows="2" maxlength="500">{one.admin_note}</textarea></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn--ghost btn--sm" type="submit" name="op" value="note">메모 저장</button>
+              {one.status === 'active' && <button class="btn btn--ghost btn--sm" type="submit" name="op" value="suspend" data-confirm="이 회원의 이용을 정지할까요?">이용 정지</button>}
+              {one.status === 'suspended' && <button class="btn btn--sage btn--sm" type="submit" name="op" value="activate">정지 해제</button>}
+              <a class="btn btn--ghost btn--sm" href={`/admin/community?member=${one.id}`}>이 회원의 글</a>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h3 class="h3" style="font-size:15px;margin-bottom:6px">최근 쉼표 내역</h3>
+          <table class="list"><tbody>{oneLogs.map((l) => <tr><td class="small">{l.day}</td><td>{POINT_RULES[l.reason]?.ko || l.reason}{l.reason === 'admin' && l.ref ? <span class="small muted"> · {l.ref.split(':').slice(1).join(':')}</span> : null}</td><td style="text-align:right;font-weight:700">{l.points > 0 ? '+' : ''}{l.points}</td></tr>)}</tbody></table>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <form method="get" class="toolbar" style="justify-content:flex-start;gap:8px">
+    <input name="q" value={q} placeholder="닉네임·이메일 검색" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit" />
+    <select name="status" style="padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit"><option value="">전체 상태</option><option value="active" selected={status === 'active'}>활동</option><option value="suspended" selected={status === 'suspended'}>정지</option></select>
+    <select name="sort" style="padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit"><option value="">최근 가입순</option><option value="points" selected={sort === 'points'}>쉼표 많은 순</option><option value="login" selected={sort === 'login'}>최근 로그인순</option></select>
+    <button class="btn btn--ghost btn--sm" type="submit">조회</button><span class="small muted">{total.toLocaleString()}명</span>
+  </form>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>회원</th><th>이메일</th><th>가입 방식</th><th>등급</th><th style="text-align:right">쉼표</th><th style="text-align:right">글·댓글</th><th>가입일</th><th>최근 로그인</th><th>상태</th></tr></thead>
+    <tbody>
+      {rows.length === 0 && <tr><td colspan="9" class="muted">회원이 없습니다.</td></tr>}
+      {rows.map((m) => { const g = gradeOf(m.points); return (
+        <tr>
+          <td><a href={`/admin/members?id=${m.id}`} style="font-weight:600">{m.avatar} {m.nickname}</a></td>
+          <td class="small">{m.email || '—'}</td>
+          <td class="small">{provKo(m.providers, !!m.password_hash)}</td>
+          <td class="small">{g.icon} {g.ko}</td>
+          <td style="text-align:right">{m.points.toLocaleString()}</td>
+          <td style="text-align:right" class="small">{m.post_count} · {m.comment_count}</td>
+          <td class="small">{fmtDate(m.created_at.slice(0, 10))}</td>
+          <td class="small">{m.last_login_at ? fmtDate(m.last_login_at.slice(0, 10)) : '—'}</td>
+          <td><span class={`status status--${m.status === 'active' ? 'active' : 'declined'}`}>{m.status === 'active' ? '활동' : '정지'}</span></td>
+        </tr>
+      ); })}
+    </tbody>
+  </table></div>
+</Portal>

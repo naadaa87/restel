@@ -3,8 +3,20 @@ export const prerender = false;
 import View from '@/views/SpaceDetailView.astro';
 import NotFound from '@/views/NotFoundView.astro';
 import { getSpaceBySlug } from '@/lib/spaces';
+import { handleSpacePost } from '@/lib/handlers';
+import { currentMember, spaceSocial } from '@/lib/members';
 const lang = 'ko' as const;
 const space = await getSpaceBySlug(Astro.locals, Astro.params.slug as string, lang);
 if (!space) Astro.response.status = 404;
+if (space && Astro.request.method === 'POST') return handleSpacePost(Astro, lang, space);
+// 찜·후기·로그인 상태
+let social = null, me = null;
+if (space) {
+  const cm = await currentMember(Astro);
+  me = cm.me;
+  if (cm.d) { try { social = await spaceSocial(cm.d, space.slug, me?.id || 0); } catch (e) { console.error(e); } }
+}
+const flash = { ok: Astro.url.searchParams.get('ok') || '', e: Astro.url.searchParams.get('e') || '' };
+const env = (Astro.locals as any).runtime?.env || {};
 ---
-{space ? <View lang={lang} space={space} /> : <NotFound lang={lang} />}
+{space ? <View lang={lang} space={space} social={social} me={me ? { id: me.id, nickname: me.nickname, email: me.email } : null} flash={flash} turnstileSiteKey={env.TURNSTILE_SITE_KEY || ''} /> : <NotFound lang={lang} />}

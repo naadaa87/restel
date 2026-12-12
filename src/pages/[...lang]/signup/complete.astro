@@ -1,0 +1,60 @@
+---
+// 간편 로그인으로 처음 들어온 사람: 닉네임과 약관 동의를 받고 가입을 끝낸다
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, createMember, linkIdentity, loginCookies, validNickname, nicknameTaken, uniqueNickname, getMemberByEmail, memberByIdentity } from '@/lib/members';
+import { readData, sameOrigin } from '@/lib/auth';
+import { audit } from '@/lib/db';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const env = (Astro.locals as any).runtime?.env || {};
+const { d, me } = await currentMember(Astro);
+if (me) return Astro.redirect(L('/me'), 302);
+const pend = await readData<{ p: string; uid: string; email: string; name: string; next: string }>(env, Astro.cookies.get('restel_pending')?.value);
+if (!pend || !d) return Astro.redirect(L('/login') + '?err=oauth', 302);
+let err = '';
+let nickname = await uniqueNickname(d, pend.name);
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  nickname = String(fd.get('nickname') || '').trim().normalize('NFKC');
+  const E = p.auth.errors;
+  if (!sameOrigin(Astro.request)) err = E.generic;
+  else if (!validNickname(nickname)) err = E.nickInvalid;
+  else if (!fd.get('terms') || !fd.get('privacy') || !fd.get('age')) err = E.agree;
+  else if (await nicknameTaken(d, nickname)) err = E.nickTaken;
+  else if (await memberByIdentity(d, pend.p, pend.uid)) err = E.generic;
+  else {
+    const email = pend.email && !(await getMemberByEmail(d, pend.email)) ? pend.email : null;
+    const cf = (Astro.locals as any).runtime?.cf || {};
+    const id = await createMember(d, { email, nickname, lang, country: String(Astro.request.headers.get('cf-ipcountry') || cf.country || ''), marketing: !!fd.get('marketing') });
+    await linkIdentity(d, pend.p, pend.uid, id, pend.email);
+    await audit(d, `member:${id}`, 'member.signup', String(id), pend.p);
+    Astro.cookies.delete('restel_pending', { path: '/' });
+    await loginCookies(Astro, { id, email, nickname });
+    return Astro.redirect(L('/me') + '?welcome=1' + (pend.next ? '&next=' + encodeURIComponent(pend.next) : ''), 303);
+  }
+}
+---
+<Base lang={lang} path="/signup/complete" title={p.auth.completeTitle} description={p.auth.completeLead} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="auth-box">
+      <h1 class="h2">{p.auth.completeTitle}</h1>
+      <p class="muted" style="margin:6px 0 20px">{p.auth.completeLead}</p>
+      {err && <div class="alert alert--error">{err}</div>}
+      <form method="post" class="form">
+        {pend.email && <div class="field"><label>{p.auth.email}</label><input value={pend.email} disabled /></div>}
+        <div class="field"><label for="nickname">{p.auth.nickname} <span class="help">{p.auth.nicknameHint}</span></label><input id="nickname" name="nickname" value={nickname} required minlength="2" maxlength="16" /></div>
+        <label class="checkbox"><input type="checkbox" name="terms" required /> <span>{p.auth.agreeTerms} <a class="link" href={L('/terms')} target="_blank">{p.auth.viewTerms}</a></span></label>
+        <label class="checkbox"><input type="checkbox" name="privacy" required /> <span>{p.auth.agreePrivacy} <a class="link" href={L('/privacy')} target="_blank">{p.auth.viewPrivacy}</a></span></label>
+        <label class="checkbox"><input type="checkbox" name="age" required /> <span>{p.auth.agreeAge}</span></label>
+        <label class="checkbox"><input type="checkbox" name="marketing" /> <span>{p.auth.agreeMarketing}</span></label>
+        <button class="btn btn--primary btn--block" type="submit">{p.auth.completeBtn}</button>
+      </form>
+    </div>
+  </section>
+</Base>

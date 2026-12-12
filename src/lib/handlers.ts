@@ -6,7 +6,7 @@ import { db, createBooking, createInquiry, getBookingByCode, listMessages, addMe
 import { estimate, isClosedDate, type SpaceView } from './spaces';
 import { hostPayment } from './portal';
 import { sendMail, notifyAdmin, bookingSummaryText } from './email';
-import { sameOrigin } from './auth';
+import { sameOrigin, readSession, getCookie, cookieName } from './auth';
 
 export type BookResult = { errors: string[]; values: Record<string, string>; dbUnavailable?: boolean };
 
@@ -58,6 +58,8 @@ export async function handleBookingPost(ctx: { request: Request; locals: any; re
     space_slug: space.slug, space_name: space.name, host_id: space.hostId, session_code: values.session, date: values.date, start_time: values.start,
     people, name: values.name.slice(0, 80), phone: values.contact.slice(0, 40), email: values.email.slice(0, 120), lang: values.lang || lang, note: values.note.slice(0, 1000), est_amount: est,
   });
+  // 로그인한 회원의 요청이면 회원과 연결한다(이용 완료 시 쉼표 지급)
+  try { const ms = await readSession(env, getCookie(ctx.request, cookieName('member')), 'member'); if (ms?.id) await d.prepare('UPDATE bookings SET member_id = ? WHERE code = ?').bind(ms.id, code).run(); } catch {}
   await audit(d, 'customer', 'booking.request', code, `${space.slug} ${values.date} ${values.start}`);
   // 알림: 운영자 + 호스트(파트너) + 고객(이메일이 있을 때)
   const summary = bookingSummaryText({ code, space_name: space.name, session_code: values.session, date: values.date, start_time: values.start, people, name: values.name, phone: values.contact, email: values.email, note: values.note, lang: values.lang || lang }, env.SITE_URL || site.url);
@@ -146,4 +148,38 @@ export async function handleMyRequest(ctx: { request: Request; locals: any; url:
     out.payment = pay;
   }
   return out;
+}
+
+/** 공간 상세의 회원 기능: 찜 · 후기 · 호스트 문의 */
+export async function handleSpacePost(ctx: { request: Request; locals: any; cookies: any; redirect: (url: string, status?: number) => Response }, lang: Locale, space: SpaceView): Promise<Response> {
+  const env = ctx.locals?.runtime?.env || {};
+  const { currentMember, toggleWish, saveReview, deleteReview } = await import('@/lib/members');
+  const { getPlatform } = await import('@/lib/platform');
+  const back = localizePath(`/spaces/${space.slug}`, lang);
+  const go = (q: string, hash = '') => ctx.redirect(`${back}${q ? '?' + q : ''}${hash}`, 303);
+  const fd = await ctx.request.formData();
+  const op = str(fd, 'op');
+  if (!sameOrigin(ctx.request)) return go('');
+  const { d, me } = await currentMember(ctx as any);
+  if (!d) return go('e=db');
+  const login = () => ctx.redirect(localizePath('/login', lang) + '?next=' + encodeURIComponent(back), 303);
+  if (op === 'wish') { if (!me) return login(); await toggleWish(d, me.id, space.slug); return go('', '#wish'); }
+  if (op === 'review') {
+    if (!me) return login();
+    const body = str(fd, 'body');
+    if (body.length < 10) return go('e=short', '#reviews');
+    await saveReview(d, me.id, space.slug, Number(fd.get('rating')) || 5, body, lang);
+    return go('ok=review', '#reviews');
+  }
+  if (op === 'delreview') { if (!me) return login(); await deleteReview(d, me.id, space.slug); return go('', '#reviews'); }
+  if (op === 'inquiry') {
+    const name = str(fd, 'name').slice(0, 80), email = str(fd, 'email').slice(0, 120), message = str(fd, 'message').slice(0, 2000);
+    if (fd.get('website') || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 5 || !fd.get('consent') || !(await verifyTurnstile(env, ctx.request, fd))) return go('e=inquiry', '#inquiry');
+    const id = await createInquiry(d, { kind: 'space', name, email, phone: '', topic: space.kind === 'stay' ? 'stay-booking' : 'space', message: `[${space.name}] (${lang})\n${message}`, host_id: space.hostId, space_slug: space.slug, member_id: me?.id ?? null });
+    const p = getPlatform('ko');
+    await notifyAdmin(env, `공간 문의 · ${space.name}`, `${name} <${email}>\n\n${message}\n\n${site.url}/admin/inquiries/${id}`);
+    if (space.hostId) { const h = await getHost(d, space.hostId); if (h?.email) await sendMail(env, { to: h.email, subject: `[RESTEL] ${p.space.inquiry} · ${space.name}`, text: `${name}\n\n${message}\n\n답변: ${site.url}/host/inquiries`, replyTo: email }); }
+    return go('ok=inquiry', '#inquiry');
+  }
+  return go('');
 }

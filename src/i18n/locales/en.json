@@ -510,6 +510,7 @@
       "Retention: one year after the session, then anonymised. Transaction records required by law are kept for the statutory period.",
       "Processors: payment provider, messaging and email providers, hosting (Cloudflare). This list is updated here when it changes.",
       "Visit statistics: to improve the website we keep anonymous, cookie-free statistics — pages viewed, how you arrived (previous site or campaign tag), country and city, device and browser type, browser language, time on page, scroll depth and buttons or links clicked. IP addresses are not stored, and the visitor identifier changes every day. Records are kept for about 13 months.",
+      "Member information: when you sign up we collect your email, nickname and an encrypted password; if you use Google or Kakao login we receive that service's account identifier and, where you consent, your email and nickname. Posts, comments, reviews, saved spaces, Rest Points and daily attendance records are kept to provide the service. When you delete your account we erase your email, password, linked logins and saved spaces, and your posts are shown under “Former member”. Essential cookies are used to keep you logged in.",
       "You may request access, correction or deletion at any time using the contact details below."
     ],
     "refund": [
@@ -583,8 +584,8 @@
   },
   "seo": {
     "home": {
-      "title": "RESTEL | Nap & Rest Space in Seoul — Sinchon, near Hongdae",
-      "description": "Rent a private Korean-style rest space by the hour, 5 minutes from Sinchon Station and one stop from Hongdae. Nap, meditate or simply switch off on floor mats with soft light and warm tea. A rest space rental, not a hotel.",
+      "title": "RESTEL | Rest, Healing & Meditation Spaces in Korea — A Place to Rest",
+      "description": "Restel is the fourth “-tel” after hotel, motel and hostel: a place you go to rest. Find spaces in Korea for naps, meditation, healing and refresh by theme and region, from hourly rest spaces to overnight RESTEL STAY. Flagship open in Sinchon, Seoul.",
       "keywords": [
         "nap room Seoul",
         "where to nap in Seoul",
@@ -622,8 +623,8 @@
       ]
     },
     "spaces": {
-      "title": "RESTEL Locations — Rest Spaces in Seoul",
-      "description": "RESTEL Sinchon and partner rest spaces that meet the RESTEL standard. Compare locations, sessions and layouts, then request a time.",
+      "title": "Find a Space — Rest, Healing, Meditation & Refresh in Korea | RESTEL",
+      "description": "Browse spaces in Korea for rest, healing, meditation and refresh by theme, region and type. Compare private hourly rest spaces and overnight RESTEL STAY places in one list.",
       "keywords": [
         "rest space Seoul locations",
         "RESTEL Sinchon",

@@ -1,0 +1,58 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { site } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { fmt } from '@/lib/text';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, ranking, gradeOf, GRADES, POINT_RULES, myRank, type RankRow } from '@/lib/members';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+const periodQ = Astro.url.searchParams.get('period');
+const period = periodQ === 'month' || periodQ === 'all' ? periodQ : 'week';
+let rows: RankRow[] = [];
+if (d) { try { rows = await ranking(d, period, 50); } catch (e) { console.error(e); } }
+const mine = d && me ? await myRank(d, me) : 0;
+const gname = (k: string) => (p.grades as any)[k];
+const medal = (i: number) => (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1));
+---
+<Base lang={lang} path="/ranking" title={p.ranking.title} fullTitle={p.ranking.seoTitle} description={p.ranking.seoDesc} hideNotice noindex={period !== 'week'}>
+  <section class="section section--tight">
+    <div class="narrow narrow--wide">
+      <span class="kicker">{p.nav.ranking}</span>
+      <h1 class="h1" style="font-size:clamp(28px,4vw,42px)">{p.ranking.title}</h1>
+      <p class="lead" style="margin:12px 0 24px">{p.ranking.lead}</p>
+      <div class="chips" role="tablist">
+        {(['week', 'month', 'all'] as const).map((k) => <a class={`chip ${period === k ? 'is-on' : ''}`} href={L('/ranking') + (k === 'week' ? '' : `?period=${k}`)}>{(p.ranking as any)[k]}</a>)}
+      </div>
+      {me && <div class="callout callout--sage" style="margin:16px 0">{p.ranking.me}: <b>{fmt(p.me.rank, { n: mine })}</b> · {me.points.toLocaleString()} {p.ranking.pts}</div>}
+      {rows.length === 0 ? <p class="muted" style="margin:28px 0">{p.ranking.empty}</p> : (
+        <ol class="rank-list">
+          {rows.map((r, i) => { const g = gradeOf(r.points); return (
+            <li class={`rank-row ${i < 3 ? 'rank-row--top' : ''} ${me && me.id === r.id ? 'is-me' : ''}`}>
+              <span class="rank-row__no">{medal(i)}</span>
+              <span class="avatar">{r.avatar || '🌿'}</span>
+              <span class="rank-row__name"><b>{r.nickname}</b><small class="muted">{g.icon} {gname(g.key)}{r.badges ? ` · ${p.ranking.badges} ${r.badges}` : ''}</small></span>
+              <span class="rank-row__pts"><b>{r.pts.toLocaleString()}</b><small class="muted">{p.ranking.pts}</small></span>
+            </li>
+          ); })}
+        </ol>
+      )}
+      {!me && <div class="center" style="margin-top:24px"><a class="btn btn--primary" href={L('/signup')}>{p.ranking.joinCta}</a></div>}
+
+      <h2 class="h2" style="margin-top:48px">{p.ranking.gradesTitle}</h2>
+      <p class="muted">{p.ranking.gradesLead}</p>
+      <div class="grade-cards">
+        {GRADES.map((x, i) => <div class="card"><span class="grade-cards__icon">{x.icon}</span><b>Lv.{i + 1} {gname(x.key)}</b><span class="small muted">{fmt(p.ranking.from, { n: x.min.toLocaleString() })}</span></div>)}
+      </div>
+      <h2 class="h2" style="margin-top:40px">{p.me.howTitle}</h2>
+      <ul class="pt-list" style="max-width:520px">
+        {['signup', 'profile', 'checkin', 'streak7', 'streak30', 'post', 'comment', 'liked', 'review', 'booking'].map((k) => <li><span>{(p.me.reasons as any)[k]}</span><b>+{POINT_RULES[k].pts}</b></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>

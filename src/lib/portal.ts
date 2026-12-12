@@ -42,8 +42,13 @@ export const SPACE_KINDS = [
   { code: 'office', label: '사무실·회의실' },
   { code: 'vacant', label: '비어 있는 상가·공실' },
   { code: 'wellness', label: '요가·명상·웰니스 공간' },
+  { code: 'teahouse', label: '찻집·다실·북라운지' },
+  { code: 'spa', label: '스파·찜질·족욕 시설' },
+  { code: 'stay', label: '스테이·한옥·펜션 등 숙박업 등록 시설' },
+  { code: 'retreat', label: '명상·치유 센터, 리트릿' },
   { code: 'other', label: '기타' },
 ];
+export const LODGING_TYPES = ['일반숙박업', '생활숙박업', '관광숙박업(호텔·호스텔 등)', '한옥체험업', '외국인관광 도시민박업', '농어촌민박업', '기타(메모에 기재)'];
 export const HEARD_FROM = ['검색', '인스타그램·SNS', '지인 소개', '쏘플파티룸 안내', '레스텔 신촌 방문', '기타'];
 
 /** 가입 시 서약하는 레스텔 운영 기준. key는 저장 키, 모두 필수 */
@@ -55,6 +60,15 @@ export const PLEDGES = [
   { key: 'adults_only', text: '이용자는 19세 이상 성인으로 제한하고, 필요 시 본인확인을 합니다.' },
   { key: 'safety', text: '소화기·비상등·피난안내도를 갖추고, 관할 소방서의 다중이용업(수면방업) 안내를 따릅니다.' },
   { key: 'no_dual_listing', text: '같은 공간을 숙박 플랫폼에 숙박 상품으로 동시에 올리지 않습니다.' },
+];
+
+/** 레스텔 스테이(숙박업 등록 시설) 호스트의 서약 */
+export const STAY_PLEDGES = [
+  { key: 'lodging_registered', text: '입점하는 시설은 관련 법령에 따라 숙박업으로 신고·등록한 시설이며, 검토 때 신고증(등록증) 사본을 제출합니다.' },
+  { key: 'rest_focus', text: '휴식·힐링·명상·리프레시에 집중한 구성으로 운영하고, 파티·행사 목적의 이용은 받지 않습니다.' },
+  { key: 'no_claims', text: '치료·효능을 단정하는 표현을 소개 글과 광고에 쓰지 않습니다.' },
+  { key: 'safety', text: '소방·위생 기준을 지키고 화재배상책임보험 등 필요한 보험에 가입합니다.' },
+  { key: 'accurate', text: '사진·요금·취소 규정을 실제와 같게 유지하고, 문의에는 24시간 안에 답합니다.' },
 ];
 
 /** 공간별 레스텔 기준 자가 점검. required=true 항목은 검토 요청 전에 모두 체크되어야 함 */
@@ -116,7 +130,10 @@ export function spaceFromForm(fd: FormData): Partial<SpaceRow> & { slug: string 
   for (const c of COMPLIANCE) compliance[c.key] = !!fd.get(`c_${c.key}`);
   compliance.note = str(fd, 'c_note');
   const slug = slugify(str(fd, 'slug') || name.en || name.ko || 'space');
+  const kind = str(fd, 'kind') === 'stay' ? 'stay' : 'rest';
+  const themes = ['rest', 'healing', 'meditation', 'refresh'].filter((t) => !!fd.get(`theme_${t}`)).join(',');
   return {
+    kind, themes, sido: str(fd, 'sido'), lodging_json: JSON.stringify({ type: str(fd, 'lodging_type'), no: str(fd, 'lodging_no') }),
     slug, region: JSON.stringify(region), address: str(fd, 'address'), lat: num(fd, 'lat') || null, lng: num(fd, 'lng') || null,
     name_json: JSON.stringify(name), tagline_json: JSON.stringify(tagline), desc_json: JSON.stringify(desc), features_json: JSON.stringify(features),
     rules_json: JSON.stringify(rules), directions_json: JSON.stringify(directions), sessions_json: JSON.stringify(sessions),
@@ -137,7 +154,9 @@ export function spaceToForm(r: SpaceRow | null) {
   const photos = j(r?.photos_json, []);
   const blocked = j(r?.blocked_json, {});
   const compliance = j(r?.compliance_json, {});
+  const lodging = j(r?.lodging_json, {});
   return {
+    kind: r?.kind === 'stay' ? 'stay' : 'rest', themes: String(r?.themes || '').split(',').filter(Boolean), sido: r?.sido || '', lodging_type: lodging.type || '', lodging_no: lodging.no || '',
     slug: r?.slug || '', address: r?.address || '', lat: r?.lat ?? '', lng: r?.lng ?? '', capacity_base: r?.capacity_base ?? 2, capacity_max: r?.capacity_max ?? 4, area: r?.area || '',
     open: hours.open || '07:00', close: hours.close || '24:00', buffer_min: r?.buffer_min ?? 60,
     i18n: Object.fromEntries(locales.map((l) => [l, { name: name[l] || '', tagline: tagline[l] || '', desc: paraToText(desc, l), features: listToText(features, l), rules: listToText(rules, l), directions: listToText(directions, l), region: region[l] || '', entry: entry[l] || '' }])),
@@ -157,10 +176,18 @@ export function spaceReadiness(r: SpaceRow) {
   if (!f.address) missing.push('주소');
   if (!f.sessions.length) missing.push('세션·요금 1개 이상');
   if (f.photos.length < 3) missing.push(`사진 3장 이상 (현재 ${f.photos.length}장)`);
-  const req = COMPLIANCE.filter((c) => c.required && !f.compliance[c.key]);
-  if (req.length) missing.push(`레스텔 기준 점검 필수 항목 ${req.length}개`);
-  const closeH = Number(String(f.close).split(':')[0] || 24);
-  if (closeH > 24) missing.push('운영 종료 시각은 자정(24:00) 이전이어야 합니다');
+  if (!f.themes.length) missing.push('테마 1개 이상');
+  if (f.kind === 'stay') {
+    // 스테이 유형: 숙박업 신고·등록 정보와 안전 항목만 필수 (시간 단위 공간 전용 기준은 적용하지 않음)
+    if (!f.lodging_type || !f.lodging_no) missing.push('숙박업 종류와 신고(등록)번호');
+    const req = COMPLIANCE.filter((c) => c.required && c.group === '안전' && !f.compliance[c.key]);
+    if (req.length) missing.push(`안전 점검 필수 항목 ${req.length}개`);
+  } else {
+    const req = COMPLIANCE.filter((c) => c.required && !f.compliance[c.key]);
+    if (req.length) missing.push(`레스텔 기준 점검 필수 항목 ${req.length}개`);
+    const closeH = Number(String(f.close).split(':')[0] || 24);
+    if (closeH > 24) missing.push('운영 종료 시각은 자정(24:00) 이전이어야 합니다');
+  }
   return missing;
 }
 

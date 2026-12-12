@@ -1,0 +1,623 @@
+{
+  "nav": {
+    "find": "Find a space",
+    "themes": "Themes",
+    "community": "Community",
+    "ranking": "Ranking",
+    "login": "Log in",
+    "signup": "Sign up",
+    "my": "My page",
+    "logout": "Log out",
+    "glossary": "Rest glossary"
+  },
+  "themes": {
+    "rest": {
+      "name": "Rest",
+      "desc": "Time when nothing is required of you. A nap, a quiet hour or two.",
+      "long": "The Rest theme gathers spaces whose whole purpose is rest. You can lie down or lean back, turn the light and sound down yourself, and never cross paths with another guest.",
+      "points": [
+        "Mats, sofas or recliners you can fully sink into",
+        "Dimmable light and managed noise",
+        "The whole space for one party at a time"
+      ],
+      "faq": [
+        {
+          "q": "How is a rest space different from a café?",
+          "a": "A café gives you a chair. A RESTEL rest space is a private room set up for lying down or leaning back, rented in full for a set time."
+        },
+        {
+          "q": "Can I come alone?",
+          "a": "Yes. Spaces are rented per room, and many guests come on their own."
+        }
+      ],
+      "seoTitle": "Find a Rest Space in Korea — Private Rooms for Naps and Quiet | RESTEL",
+      "seoDesc": "Find private rest spaces in Seoul and across Korea for a nap or a quiet hour. Compare hourly RESTEL spaces and overnight RESTEL STAY places in one list.",
+      "keywords": [
+        "rest space Korea",
+        "nap room Seoul",
+        "place to rest Seoul",
+        "private rest room",
+        "quiet place Seoul"
+      ]
+    },
+    "healing": {
+      "name": "Healing",
+      "desc": "Time to let tension go. Tea, warmth, nature, a slow day.",
+      "long": "The Healing theme gathers places with warm tea, heated floors, forest or water nearby, and calm interiors. They do not promise treatment or results; they offer surroundings that make it easy to unwind.",
+      "points": [
+        "Warmth for the body: tea, foot baths, heated floors",
+        "Nature close by: forest, garden or water",
+        "Unhurried time slots"
+      ],
+      "faq": [
+        {
+          "q": "What do people do in a healing space?",
+          "a": "Mostly very little: drink tea, lie on a warm floor, look out of the window. Each space adds its own touches, such as a foot bath or a walking path."
+        },
+        {
+          "q": "Is there a medical benefit?",
+          "a": "RESTEL is not a medical service and promises no treatment effect. We introduce places that are good for resting."
+        }
+      ],
+      "seoTitle": "Healing Spaces and Healing Stays in Korea — Tea, Warmth, Nature | RESTEL",
+      "seoDesc": "Find healing spaces and healing stays across Korea with tea, warm floors, forests and gardens — from a city hour or two to a night in nature.",
+      "keywords": [
+        "healing in Korea",
+        "healing stay Korea",
+        "Korean wellness",
+        "wellness travel Korea",
+        "relaxing places Korea"
+      ]
+    },
+    "meditation": {
+      "name": "Meditation",
+      "desc": "Time to steady the breath and set thoughts down. Guided sessions, singing bowls, silence.",
+      "long": "The Meditation theme gathers spaces where you can sit or lie quietly and follow your breath. We look for guided audio or programs, elements such as singing bowls or tea meditation, and low noise.",
+      "points": [
+        "Guided meditation audio or hosted programs",
+        "A quiet room where the light can go down",
+        "Clear guidance for first-timers"
+      ],
+      "faq": [
+        {
+          "q": "Is it fine if I have never meditated?",
+          "a": "Yes. Start by playing a 10–20 minute guided track and counting breaths. Each space provides its own guidance."
+        },
+        {
+          "q": "Is there somewhere to meditate alone?",
+          "a": "RESTEL's hourly spaces are used by one party at a time, which suits quiet solo meditation."
+        }
+      ],
+      "seoTitle": "Meditation Spaces in Korea — Where to Meditate Quietly in Seoul | RESTEL",
+      "seoDesc": "Find meditation spaces and meditation stays in Korea with guided sessions, singing bowls and tea meditation — from private city rooms to forest retreats.",
+      "keywords": [
+        "meditation Seoul",
+        "meditation space Korea",
+        "meditation retreat Korea",
+        "singing bowl Seoul",
+        "templestay"
+      ]
+    },
+    "refresh": {
+      "name": "Refresh",
+      "desc": "A recharge before you move again. Before a flight, between plans, between jobs.",
+      "long": "The Refresh theme gathers spaces for a short stop that puts energy back. We look for places near a station, bookable for a short time, with a washbasin and room for bags.",
+      "points": [
+        "Close to a station, terminal or airport railroad",
+        "Short slots from 60 minutes",
+        "Washbasin, mirror and room for luggage"
+      ],
+      "faq": [
+        {
+          "q": "Can I use a space before my flight?",
+          "a": "Yes. Spaces near an airport railroad station suit the hours before a night flight. Count back from your departure time when you book."
+        },
+        {
+          "q": "Can I bring luggage?",
+          "a": "It depends on the space. Tell us the size and number of bags in your request and we will tell you what is possible."
+        }
+      ],
+      "seoTitle": "Refresh Spaces in Seoul — Recharge Before a Flight or Between Plans | RESTEL",
+      "seoDesc": "Find a place in Seoul for a short recharge between plans or before a flight: near a station, bookable from 60 minutes, private.",
+      "keywords": [
+        "where to rest before flight Seoul",
+        "layover rest Seoul",
+        "short rest Seoul",
+        "recharge Seoul",
+        "nap between meetings"
+      ]
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Hourly rest space",
+      "short": "REST",
+      "desc": "Rent for a few hours. Every session ends before midnight."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "An overnight rest at a place registered as a lodging business."
+    }
+  },
+  "home": {
+    "kicker": "REST · HEALING · MEDITATION · REFRESH",
+    "platformTitle": "Spaces made for rest, in one place",
+    "platformSub": "RESTEL is a platform for places you go in order to rest — from rest spaces rented for a few hours to overnight RESTEL STAY places. Browse by theme and region.",
+    "findCta": "Find a space",
+    "themeTitle": "Four kinds of rest",
+    "themeSub": "Pick the rest you need today.",
+    "telKicker": "THE FOURTH -TEL",
+    "telTitle": "Hotel, motel, hostel — and Restel",
+    "telBody": "A “-tel” names a way of stopping somewhere, not a building. A Restel is neither a place to sleep over nor a place to gather: it is a place you go to rest. It sits between space rental and a stay, and is built around rest alone.",
+    "telItems": [
+      {
+        "name": "Hotel",
+        "body": "Stopping with service and formality"
+      },
+      {
+        "name": "Motel",
+        "body": "Stopping on the road"
+      },
+      {
+        "name": "Hostel",
+        "body": "Stopping together as travelers"
+      },
+      {
+        "name": "Restel",
+        "body": "A space you visit in order to rest"
+      }
+    ],
+    "communityTitle": "People who share their rest",
+    "communityBody": "Members share how they rest, the quiet places they found and their questions. Posting and checking in earns Rest Points, which raise your grade and unlock badges.",
+    "communityCta": "Open the community",
+    "rankingCta": "This week's ranking",
+    "joinCta": "Join and get 100 Rest Points",
+    "hostTitle": "Do you run a space made for rest?",
+    "hostBody": "A meditation room, a healing stay, a quiet lounge, or a space that sits empty at certain hours. List it on RESTEL to be introduced in 12 languages and manage requests and inquiries in the host center."
+  },
+  "find": {
+    "title": "Find a space",
+    "lead": "Browse spaces for rest, healing, meditation and refresh by theme, region and type.",
+    "all": "All",
+    "kind": "Type",
+    "theme": "Theme",
+    "region": "Region",
+    "count": "{n} spaces",
+    "reset": "Clear filters",
+    "empty": "No spaces match these filters yet.",
+    "emptyCta": "If you run a restful space in this area, apply to list it.",
+    "new": "New",
+    "reviews": "{n} reviews",
+    "wishes": "{n} saved"
+  },
+  "space": {
+    "wish": "Save",
+    "wished": "Saved",
+    "wishLogin": "Log in to save",
+    "reviews": "Reviews",
+    "reviewWrite": "Write a review",
+    "reviewPh": "Tell us about your time in the space. (10 characters or more)",
+    "reviewSubmit": "Post review",
+    "reviewDelete": "Delete my review",
+    "reviewLogin": "Log in to write a review.",
+    "reviewEmpty": "No reviews yet. Be the first.",
+    "rating": "Rating",
+    "reviewSaved": "Your review was posted.",
+    "reviewShort": "Please write at least 10 characters.",
+    "inquiry": "Ask the host",
+    "inquiryLead": "Send a question before you book and the host will reply by email.",
+    "inquiryName": "Name",
+    "inquiryEmail": "Email",
+    "inquiryMessage": "Your question",
+    "inquiryPh": "Preferred date, number of people, anything you want to know.",
+    "inquirySubmit": "Send",
+    "inquiryDone": "Your question was sent. The host will reply by email.",
+    "inquiryConsent": "I agree to share my name and email with the host and RESTEL to answer this inquiry.",
+    "inquiryError": "Please check your name, email and message.",
+    "stayNote": "This place is a RESTEL STAY run at a facility registered as a lodging business. Bookings are taken by inquiry.",
+    "stayCta": "Booking inquiry",
+    "stayReg": "Lodging registration",
+    "themes": "Themes",
+    "stayPrice": "Rates"
+  },
+  "auth": {
+    "loginTitle": "Log in",
+    "loginLead": "Log in to your RESTEL account.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "8 characters or more",
+    "nickname": "Nickname",
+    "nicknameHint": "2–16 characters: letters, numbers, underscore",
+    "loginBtn": "Log in",
+    "signupTitle": "Sign up",
+    "signupLead": "Join to receive 100 Rest Points and the First Step badge.",
+    "signupBtn": "Create account",
+    "google": "Continue with Google",
+    "kakao": "Continue with Kakao",
+    "or": "or use email",
+    "agreeTerms": "I agree to the Terms of Use. (required)",
+    "agreePrivacy": "I agree to the collection and use of personal information. (required)",
+    "agreeAge": "I am 14 or older. (required)",
+    "agreeMarketing": "Email me about new spaces and events. (optional)",
+    "viewTerms": "View terms",
+    "viewPrivacy": "View policy",
+    "haveAccount": "Already a member?",
+    "noAccount": "Not a member yet?",
+    "forgot": "Forgot your password?",
+    "forgotTitle": "Reset password",
+    "forgotLead": "Enter the email you signed up with and we will send a reset link.",
+    "forgotBtn": "Send reset link",
+    "forgotSent": "If an account exists for that email, a reset link has been sent. Contact us if it does not arrive.",
+    "resetTitle": "Set a new password",
+    "resetBtn": "Change password",
+    "resetDone": "Your password was changed. Please log in with the new one.",
+    "resetInvalid": "This link has expired or is invalid. Please request a new one.",
+    "completeTitle": "Finish signing up",
+    "completeLead": "Choose a nickname and agree to the terms to finish.",
+    "completeBtn": "Finish",
+    "benefitsTitle": "As a member you can",
+    "benefits": [
+      "Save spaces you like and write reviews",
+      "Post and comment in the community",
+      "Collect Rest Points by checking in and taking part, and raise your grade and badges",
+      "See your booking requests and inquiries in one place"
+    ],
+    "welcome": "Welcome. We have given you 100 Rest Points.",
+    "errors": {
+      "invalid": "The email or password is incorrect.",
+      "email": "Please check the email address.",
+      "emailTaken": "This email is already registered. Please log in.",
+      "nickTaken": "That nickname is already taken.",
+      "nickInvalid": "Nicknames are 2–16 characters: letters, numbers and underscore.",
+      "pwShort": "The password must be at least 8 characters.",
+      "agree": "Please agree to the required items.",
+      "suspended": "This account is suspended. Please contact us.",
+      "oauth": "Social login failed. Please try again.",
+      "oauthOff": "This login method is not available yet.",
+      "generic": "We could not process the request. Please try again shortly.",
+      "db": "Member features are unavailable right now."
+    }
+  },
+  "me": {
+    "title": "My RESTEL",
+    "grade": "Grade",
+    "points": "Rest Points",
+    "nextGrade": "{n} more points to reach {name}",
+    "topGrade": "You have reached the highest grade.",
+    "checkin": "Check in for today",
+    "checkinDone": "Checked in today",
+    "checkinMsg": "Checked in. +{n} points · {s}-day streak",
+    "streak": "{n}-day streak",
+    "rank": "Rank #{n} overall",
+    "badges": "Badges",
+    "badgesLocked": "Badges still to earn",
+    "history": "Points history",
+    "historyEmpty": "Nothing here yet.",
+    "wishlist": "Saved spaces",
+    "wishEmpty": "You have not saved any spaces.",
+    "myPosts": "My posts",
+    "postsEmpty": "You have not posted yet.",
+    "inquiries": "My inquiries",
+    "inquiriesEmpty": "You have not sent any inquiries.",
+    "inquiryWaiting": "Waiting for reply",
+    "inquiryReplied": "Replied",
+    "bookings": "Check a booking request",
+    "bookingsLead": "Look up a request with its code and your contact.",
+    "profile": "Profile",
+    "bio": "About",
+    "bioPh": "A line or two on how you like to rest. (10+ characters earns 30 points)",
+    "avatar": "Icon",
+    "save": "Save",
+    "saved": "Saved.",
+    "password": "Password",
+    "newPassword": "New password (8+ characters)",
+    "changePw": "Change password",
+    "pwChanged": "Your password was changed.",
+    "linked": "Linked logins",
+    "emailLogin": "Email",
+    "leave": "Delete account",
+    "leaveConfirm": "Deleting your account removes your points, grade and saved spaces and cannot be undone. Your posts remain under “Former member”. Delete the account?",
+    "left": "Your account was deleted. Thank you for being with us.",
+    "howTitle": "How to earn Rest Points",
+    "reasons": {
+      "signup": "Welcome bonus",
+      "profile": "Profile completed",
+      "checkin": "Daily check-in",
+      "streak7": "7-day streak",
+      "streak30": "30-day streak",
+      "post": "Post written",
+      "comment": "Comment written",
+      "liked": "Your post was liked",
+      "review": "Space review",
+      "booking": "Visit completed",
+      "admin": "Adjusted by staff",
+      "revoke": "Removed after deletion"
+    },
+    "caps": {
+      "checkin": "once a day",
+      "post": "up to 3 a day",
+      "comment": "up to 10 a day",
+      "liked": "up to 20 a day",
+      "once": "once"
+    }
+  },
+  "grades": {
+    "seed": "Seed",
+    "sprout": "Sprout",
+    "leaf": "Leaf",
+    "tree": "Tree",
+    "forest": "Forest",
+    "moon": "Moon Gate"
+  },
+  "badges": {
+    "welcome": {
+      "name": "First Step",
+      "desc": "Joined RESTEL"
+    },
+    "early": {
+      "name": "Early Member",
+      "desc": "Joined by June 2027"
+    },
+    "first_post": {
+      "name": "First Post",
+      "desc": "Wrote a first community post"
+    },
+    "storyteller": {
+      "name": "Storyteller",
+      "desc": "Wrote 10 posts"
+    },
+    "commenter": {
+      "name": "Kind Neighbor",
+      "desc": "Wrote 30 comments"
+    },
+    "loved": {
+      "name": "Well Loved",
+      "desc": "10 likes on one post"
+    },
+    "streak7": {
+      "name": "A Week of Rest",
+      "desc": "7-day check-in streak"
+    },
+    "streak30": {
+      "name": "A Month of Rest",
+      "desc": "30-day check-in streak"
+    },
+    "reviewer": {
+      "name": "First Review",
+      "desc": "Reviewed a space"
+    },
+    "explorer": {
+      "name": "Rest Explorer",
+      "desc": "Saved 5 spaces"
+    },
+    "scout": {
+      "name": "Spot Scout",
+      "desc": "Recommended 3 rest spots"
+    },
+    "resteler": {
+      "name": "Resteler",
+      "desc": "Completed a first visit"
+    },
+    "regular": {
+      "name": "Regular",
+      "desc": "Completed 5 visits"
+    },
+    "forest": {
+      "name": "Into the Forest",
+      "desc": "Reached the Forest grade"
+    }
+  },
+  "ranking": {
+    "title": "Rest Points ranking",
+    "lead": "Points members have collected by checking in, posting and visiting spaces.",
+    "week": "This week",
+    "month": "This month",
+    "all": "All time",
+    "rank": "Rank",
+    "member": "Member",
+    "pts": "Points",
+    "badges": "Badges",
+    "empty": "No ranking yet. Be the first on the board.",
+    "me": "My rank",
+    "joinCta": "Join and take part",
+    "gradesTitle": "Grades",
+    "gradesLead": "Your grade rises with the points you collect.",
+    "from": "from {n} points",
+    "seoTitle": "Rest Points Ranking — Member Grades and Badges | RESTEL",
+    "seoDesc": "Collect Rest Points in the RESTEL community by checking in, posting and reviewing, and climb from Seed to Moon Gate. See this week's, this month's and all-time rankings."
+  },
+  "community": {
+    "title": "Community",
+    "lead": "A place to share how you rest and the quiet places you have found.",
+    "boards": {
+      "notice": {
+        "name": "Notices",
+        "desc": "News and announcements from RESTEL"
+      },
+      "talk": {
+        "name": "Rest Stories",
+        "desc": "Stories from days off and easy chat"
+      },
+      "tips": {
+        "name": "Rest Tips",
+        "desc": "Naps, meditation, tea, bedtime habits — what works for you"
+      },
+      "spots": {
+        "name": "Rest Spots",
+        "desc": "Quiet places you visited, and places you would like to see on RESTEL"
+      },
+      "qna": {
+        "name": "Q&A",
+        "desc": "Questions about spaces, booking and rest"
+      }
+    },
+    "write": "Write",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this post?",
+    "board": "Board",
+    "titleLabel": "Title",
+    "bodyLabel": "Text",
+    "titlePh": "Give it a title",
+    "bodyPh": "Write your post. Something others can read and rest with is ideal.",
+    "submit": "Post",
+    "cancel": "Cancel",
+    "latest": "Latest",
+    "popular": "Popular",
+    "views": "Views",
+    "likes": "Likes",
+    "comments": "Comments",
+    "like": "Like",
+    "liked": "Unlike",
+    "commentPh": "Write a comment",
+    "commentSubmit": "Post comment",
+    "loginToWrite": "Log in to write",
+    "loginToComment": "Log in to comment.",
+    "empty": "No posts yet. Write the first one.",
+    "search": "Search",
+    "searchPh": "Search titles and text",
+    "report": "Report",
+    "reportDone": "Report received. Our team will review it.",
+    "reportReason": "Tell us why you are reporting this",
+    "hidden": "This post was hidden under our community rules.",
+    "byLeft": "Former member",
+    "prev": "Previous",
+    "next": "Next",
+    "adminOnly": "Only staff can post on this board.",
+    "back": "Back to list",
+    "pinned": "Notice",
+    "limit": "You have reached today's posting limit. Please come back tomorrow.",
+    "tooShort": "Titles need 2+ characters and posts 10+ characters.",
+    "selfLike": "You cannot like your own post.",
+    "posted": "Your post is up.",
+    "deleted": "Deleted.",
+    "guideTitle": "Community rules",
+    "guide": [
+      "Respect each other's rest. Insults, discrimination and hate speech are hidden.",
+      "No advertising, promotion or collecting contact details.",
+      "Please do not state medical effects as fact. Share experience as experience.",
+      "Do not repost other people's photos or writing without permission."
+    ],
+    "seoTitle": "RESTEL Community — Rest Stories, Tips and Quiet Places in Korea",
+    "seoDesc": "The RESTEL community shares ways to rest, nap and meditation tips, and quiet places in Korea. Post and check in to earn Rest Points, grades and badges."
+  },
+  "glossary": {
+    "title": "Rest glossary",
+    "lead": "Short explanations of the words you need to understand RESTEL and Korea's culture of rest.",
+    "seoTitle": "Rest Glossary — Restel, Rest Space Rental, Ondol, Jjimjilbang, Templestay | RESTEL",
+    "seoDesc": "What is a Restel? How do rest space rental and a stay differ? One-paragraph definitions of Korean rest culture terms such as ondol, jjimjilbang, templestay and meong.",
+    "terms": [
+      {
+        "term": "Restel",
+        "alt": "레스텔 · RESTEL",
+        "def": "Restel combines REST and “-tel”. It means a place you visit for rest, healing, meditation and refresh — the fourth “-tel” after hotel, motel and hostel, a place to rest rather than to sleep over. RESTEL spaces are either rest spaces rented for a few hours or RESTEL STAY places, which offer an overnight rest at facilities registered as lodging businesses."
+      },
+      {
+        "term": "Rest space rental",
+        "alt": "휴식 공간대여",
+        "def": "Renting a whole space by the hour in order to rest. The structure matches renting a party room or studio, but the purpose is rest. RESTEL's hourly spaces have mats, sofas and blankets instead of beds, and every session ends before midnight."
+      },
+      {
+        "term": "RESTEL STAY",
+        "alt": "레스텔 스테이",
+        "def": "The overnight form of a Restel. Only facilities registered as lodging businesses can be listed, and they are chosen for a rest-centered experience: tea, meditation, a warm floor and a slow morning."
+      },
+      {
+        "term": "Session",
+        "alt": "세션",
+        "def": "RESTEL's word for a booked period. Nap 60 (a 60-minute nap), Rest 180 (three hours) and Day Rest (up to eight hours) are chosen as kinds of rest rather than as hours."
+      },
+      {
+        "term": "K-REST",
+        "alt": "Korean-style rest",
+        "def": "A name for the ways Koreans have long rested — heated ondol floors, lying down in a jjimjilbang, grain teas, temple stillness — arranged so travelers can try them. K-REST 90 at RESTEL Sinchon fits tea, guided breathing and floor rest into 90 minutes."
+      },
+      {
+        "term": "Ondol",
+        "alt": "온돌",
+        "def": "Korea's traditional way of heating a room through the floor. Because the floor became the warmest place in the house, life moved down to it, and resting on the floor became the base of Korean-style rest."
+      },
+      {
+        "term": "Jjimjilbang",
+        "alt": "찜질방",
+        "def": "A bathhouse with heated rooms and wide communal floors added. Everyone changes into the same clothes and rests on a warm floor — Korea's best-known shared rest culture."
+      },
+      {
+        "term": "Templestay",
+        "alt": "템플스테이",
+        "def": "A program in which visitors stay at a Buddhist temple and share its daily life, such as chanting, 108 bows and tea with a monk. It began in 2002 and is well known among international travelers."
+      },
+      {
+        "term": "Meong (spacing out)",
+        "alt": "멍때리기",
+        "def": "A Korean word for sitting still with an empty mind. It is widely used for ways of resting, as in bul-meong (watching a fire), mul-meong (watching water) and sup-meong (watching a forest)."
+      },
+      {
+        "term": "Digital detox",
+        "alt": "디지털 디톡스",
+        "def": "Resting away from phones and screens for a while. Many RESTEL spaces keep a box for putting your phone away."
+      },
+      {
+        "term": "Wellness tourism",
+        "alt": "웰니스 관광 · 치유관광",
+        "def": "Travel for health, rest and recovery. In Korea, a law to foster the healing tourism industry took effect in April 2026, covering fields such as healing and meditation, spa, traditional Korean medicine, stays and nature."
+      },
+      {
+        "term": "Rest Points",
+        "alt": "쉼표",
+        "def": "Points RESTEL members collect by checking in, posting, reviewing and visiting spaces. In Korean they are called swimpyo, which also means “comma” — a pause. Points raise your grade from Seed to Sprout, Leaf, Tree, Forest and Moon Gate."
+      }
+    ]
+  },
+  "hosts": {
+    "lead": "Do you run a space made for rest? Meditation rooms, tea houses, healing stays, quiet lounges, and party rooms or studios with empty hours are all welcome. Listed spaces are introduced in 12 languages, and you manage requests, guest inquiries and settlement in one host center.",
+    "typesTitle": "Two ways to list",
+    "types": [
+      {
+        "badge": "REST",
+        "title": "Hourly rest space",
+        "body": "A private space rented for a few hours of rest. Mats or sofas with blankets, three light levels and sessions that end before midnight are the standard. You receive session requests.",
+        "fit": "Rest lounges · off-hours of meditation and yoga rooms · tea rooms · converted party rooms and studios"
+      },
+      {
+        "badge": "STAY",
+        "title": "RESTEL STAY",
+        "body": "A night of rest. RESTEL STAY lists only facilities registered under Korean law for overnight guests; we check the business type and registration number when you apply. Bookings arrive as guest inquiries.",
+        "fit": "Hanok and healing stays · meditation and retreat centers · wellness resorts"
+      }
+    ],
+    "selectTitle": "What we look at",
+    "select": [
+      {
+        "title": "Built for rest",
+        "body": "The space suits resting more than gatherings. Guests can control light, sound and temperature."
+      },
+      {
+        "title": "One party, whole space",
+        "body": "Private use without sharing with other guests is the baseline."
+      },
+      {
+        "title": "Something to rest with",
+        "body": "At least one thing that belongs to the place: tea, meditation, a foot bath, a forest path."
+      },
+      {
+        "title": "Accurate details, real photos",
+        "body": "Prices, hours, rules and directions are clear, and photos show the actual space."
+      },
+      {
+        "title": "Safety and legal requirements",
+        "body": "We check fire-safety equipment and business registration. RESTEL STAY pages are published only with registration details."
+      }
+    ],
+    "centerTitle": "Host center",
+    "center": [
+      "Register spaces with photos, themes, region and type",
+      "Review and confirm requests on a calendar",
+      "Answer guest inquiries",
+      "See reviews and saves",
+      "Monthly settlement statements",
+      "1:1 support from RESTEL"
+    ]
+  }
+}

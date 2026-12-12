@@ -1,0 +1,77 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import OAuthButtons from '@/components/member/OAuthButtons.astro';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, getMemberByEmail, createMember, loginCookies, validNickname, nicknameTaken } from '@/lib/members';
+import { hashPassword, sameOrigin } from '@/lib/auth';
+import { oauthEnabled } from '@/lib/oauth';
+import { verifyTurnstile } from '@/lib/handlers';
+import { audit } from '@/lib/db';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const env = (Astro.locals as any).runtime?.env || {};
+const { d, me } = await currentMember(Astro);
+const nextRaw = Astro.url.searchParams.get('next') || '';
+const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '';
+if (me) return Astro.redirect(next || L('/me'), 302);
+let err = '';
+const v = { email: '', nickname: '' };
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  v.email = String(fd.get('email') || '').trim().toLowerCase();
+  v.nickname = String(fd.get('nickname') || '').trim().normalize('NFKC');
+  const pw = String(fd.get('password') || '');
+  const E = p.auth.errors;
+  if (!d) err = E.db;
+  else if (!sameOrigin(Astro.request) || fd.get('website') || !(await verifyTurnstile(env, Astro.request, fd))) err = E.generic;
+  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email) || v.email.length > 120) err = E.email;
+  else if (pw.length < 8 || pw.length > 100) err = E.pwShort;
+  else if (!validNickname(v.nickname)) err = E.nickInvalid;
+  else if (!fd.get('terms') || !fd.get('privacy') || !fd.get('age')) err = E.agree;
+  else if (await getMemberByEmail(d, v.email)) err = E.emailTaken;
+  else if (await nicknameTaken(d, v.nickname)) err = E.nickTaken;
+  else {
+    const cf = (Astro.locals as any).runtime?.cf || {};
+    const id = await createMember(d, { email: v.email, password_hash: await hashPassword(pw), nickname: v.nickname, lang, country: String(Astro.request.headers.get('cf-ipcountry') || cf.country || ''), marketing: !!fd.get('marketing') });
+    await audit(d, `member:${id}`, 'member.signup', String(id), 'email');
+    await loginCookies(Astro, { id, email: v.email, nickname: v.nickname });
+    return Astro.redirect(L('/me') + '?welcome=1' + (next ? '&next=' + encodeURIComponent(next) : ''), 303);
+  }
+}
+const siteKey = env.TURNSTILE_SITE_KEY || '';
+---
+<Base lang={lang} path="/signup" title={p.auth.signupTitle} description={p.auth.signupLead} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="auth-box auth-box--wide">
+      <div>
+        <h1 class="h2">{p.auth.signupTitle}</h1>
+        <p class="muted" style="margin:6px 0 20px">{p.auth.signupLead}</p>
+        {err && <div class="alert alert--error">{err}</div>}
+        <OAuthButtons lang={lang} next={next} enabled={oauthEnabled(env)} />
+        <form method="post" class="form">
+          <div class="field"><label for="email">{p.auth.email}</label><input id="email" type="email" name="email" value={v.email} required autocomplete="username" maxlength="120" /></div>
+          <div class="field"><label for="password">{p.auth.password} <span class="help">{p.auth.passwordHint}</span></label><input id="password" type="password" name="password" required minlength="8" autocomplete="new-password" /></div>
+          <div class="field"><label for="nickname">{p.auth.nickname} <span class="help">{p.auth.nicknameHint}</span></label><input id="nickname" name="nickname" value={v.nickname} required minlength="2" maxlength="16" /></div>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" />
+          <label class="checkbox"><input type="checkbox" name="terms" required /> <span>{p.auth.agreeTerms} <a class="link" href={L('/terms')} target="_blank">{p.auth.viewTerms}</a></span></label>
+          <label class="checkbox"><input type="checkbox" name="privacy" required /> <span>{p.auth.agreePrivacy} <a class="link" href={L('/privacy')} target="_blank">{p.auth.viewPrivacy}</a></span></label>
+          <label class="checkbox"><input type="checkbox" name="age" required /> <span>{p.auth.agreeAge}</span></label>
+          <label class="checkbox"><input type="checkbox" name="marketing" /> <span>{p.auth.agreeMarketing}</span></label>
+          {siteKey && <div class="cf-turnstile" data-sitekey={siteKey}></div>}
+          <button class="btn btn--primary btn--block" type="submit">{p.auth.signupBtn}</button>
+        </form>
+        <p class="small" style="margin-top:16px">{p.auth.haveAccount} <a class="link" href={L('/login')}>{p.auth.loginTitle}</a></p>
+      </div>
+      <aside class="card card--paper">
+        <h2 class="h3" style="margin-bottom:10px">{p.auth.benefitsTitle}</h2>
+        <ul class="check" style="gap:10px">{p.auth.benefits.map((b: string) => <li>{b}</li>)}</ul>
+      </aside>
+    </div>
+  </section>
+  {siteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+</Base>

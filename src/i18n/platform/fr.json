@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "find": "Trouver un espace",
+    "themes": "Thèmes",
+    "community": "Communauté",
+    "ranking": "Classement",
+    "login": "Connexion",
+    "signup": "Inscription",
+    "my": "Mon espace",
+    "logout": "Déconnexion",
+    "glossary": "Lexique du repos"
+  },
+  "themes": {
+    "rest": {
+      "name": "Repos",
+      "desc": "Un moment où l’on n’a rien à faire. Une sieste, une heure ou deux au calme."
+    },
+    "healing": {
+      "name": "Ressourcement",
+      "desc": "Le temps de relâcher les tensions. Thé, chaleur, nature, journée lente."
+    },
+    "meditation": {
+      "name": "Méditation",
+      "desc": "Le temps de poser son souffle et ses pensées. Séances guidées, bols chantants, silence."
+    },
+    "refresh": {
+      "name": "Pause recharge",
+      "desc": "Recharger avant de repartir : avant un vol, entre deux programmes, entre deux missions."
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Espace de repos à l’heure",
+      "short": "REST",
+      "desc": "Se loue quelques heures. Chaque session se termine avant minuit."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "Une nuit de repos dans un lieu enregistré pour l’accueil de nuit."
+    }
+  },
+  "home": {
+    "kicker": "REPOS · RESSOURCEMENT · MÉDITATION · RECHARGE",
+    "platformTitle": "Les espaces faits pour se reposer, en un seul endroit",
+    "platformSub": "RESTEL est une plateforme de lieux où l’on va pour se reposer : des espaces loués quelques heures aux adresses RESTEL STAY pour une nuit. Cherchez par thème et par région.",
+    "findCta": "Trouver un espace",
+    "themeTitle": "Quatre façons de se reposer",
+    "themeSub": "Choisissez le repos dont vous avez besoin aujourd’hui.",
+    "telTitle": "Hôtel, motel, hostel… et Restel",
+    "telBody": "« -tel » ne désigne pas un bâtiment, mais une manière de faire halte. Un Restel n’est ni un lieu où l’on passe la nuit, ni un lieu où l’on se réunit : c’est « un lieu où l’on va se reposer ». Il se situe entre la location d’espace et le séjour, et ne s’occupe que du repos.",
+    "telItems": [
+      {
+        "name": "Hôtel",
+        "body": "Une halte avec service et formalité"
+      },
+      {
+        "name": "Motel",
+        "body": "Une halte sur la route"
+      },
+      {
+        "name": "Hostel",
+        "body": "Une halte partagée entre voyageurs"
+      },
+      {
+        "name": "Restel",
+        "body": "Un espace où l’on va pour se reposer"
+      }
+    ],
+    "communityTitle": "Celles et ceux qui partagent leur repos",
+    "communityBody": "Les membres partagent leurs façons de se reposer, les lieux calmes qu’ils ont trouvés et leurs questions. Publier et pointer chaque jour rapporte des Rest Points, qui font monter votre niveau et débloquent des badges.",
+    "communityCta": "Ouvrir la communauté",
+    "rankingCta": "Classement de la semaine",
+    "joinCta": "Inscrivez-vous et recevez 100 Rest Points",
+    "hostTitle": "Vous gérez un espace fait pour le repos ?",
+    "hostBody": "Une salle de méditation, un séjour ressourçant, un lounge calme ou un lieu vide à certaines heures. Référencez-le sur RESTEL pour être présenté en 12 langues et gérer demandes et questions depuis le centre des hôtes.",
+    "telKicker": "THE FOURTH -TEL"
+  },
+  "find": {
+    "title": "Trouver un espace",
+    "lead": "Parcourez les espaces de repos, de ressourcement, de méditation et de recharge par thème, région et type.",
+    "all": "Tous",
+    "kind": "Type",
+    "theme": "Thème",
+    "region": "Région",
+    "count": "{n} espaces",
+    "reset": "Effacer les filtres",
+    "empty": "Aucun espace ne correspond encore à ces filtres.",
+    "emptyCta": "Si vous gérez un espace de repos dans cette zone, demandez à le référencer.",
+    "new": "Nouveau",
+    "reviews": "{n} avis",
+    "wishes": "{n} enregistrés"
+  }
+}

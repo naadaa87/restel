@@ -20,10 +20,11 @@ interface Props {
   bodyClass?: string;
   locales?: Locale[];        // 이 페이지가 있는 언어(없으면 전체)
   langFallback?: string;     // 없는 언어로 바꿀 때 보낼 경로
+  hreflangs?: Locale[];      // hreflang에만 쓸 언어 목록(언어 선택 메뉴는 그대로 전체)
   type?: 'website' | 'article';
   article?: { published: string; modified?: string; section?: string; tags?: string[] };
 }
-const { lang, path, title, fullTitle, description, image, noindex, jsonLd = [], keywords, hideNotice = false, bodyClass = '', locales: only, langFallback, type, article } = Astro.props;
+const { lang, path, title, fullTitle, description, image, noindex, jsonLd = [], keywords, hideNotice = false, bodyClass = '', locales: only, langFallback, hreflangs, type, article } = Astro.props;
 const t = getDict(lang);
 const meta = localeMeta[lang];
 const orgLd = {
@@ -65,7 +66,7 @@ const fonts = meta.font ? `https://fonts.googleapis.com/css2?family=${meta.font}
     {fonts && <link rel="preconnect" href="https://fonts.googleapis.com" />}
     {fonts && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fonts && <link rel="stylesheet" href={fonts} />}
-    <Seo lang={lang} path={path} title={title} fullTitle={fullTitle} description={description} image={image} noindex={noindex} keywords={keywords} locales={only} type={type} article={article} jsonLd={[orgLd, websiteLd, ...jsonLd]} />
+    <Seo lang={lang} path={path} title={title} fullTitle={fullTitle} description={description} image={image} noindex={noindex} keywords={keywords} locales={hreflangs || only} type={type} article={article} jsonLd={[orgLd, websiteLd, ...jsonLd]} />
     <meta name="generator" content={Astro.generator} />
   </head>
   <body class={bodyClass}>

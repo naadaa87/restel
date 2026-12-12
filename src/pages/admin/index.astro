@@ -5,12 +5,14 @@ import { db, adminStats, listAllBookings, listHosts, listAllSpaces } from '@/lib
 import { flash, STATUS_KO } from '@/lib/portal';
 import { fmtDate } from '@/lib/text';
 import { kpiSnapshot, fmtNum } from '@/lib/analytics';
+import { memberStats } from '@/lib/members';
 
 const me = (Astro.locals as any).admin;
 const d = await db(Astro.locals);
 const { msg, err } = flash(Astro.url);
 const stats = d ? await adminStats(d) : null;
 const kpi = d ? await kpiSnapshot(d).catch(() => null) : null;
+const ms = d ? await memberStats(d).catch(() => null) : null;
 const recent = d ? (await listAllBookings(d)).slice(0, 8) : [];
 const pendingHosts = d ? (await listHosts(d)).filter((h) => h.status === 'pending').slice(0, 5) : [];
 const submitted = d ? (await listAllSpaces(d)).filter((s) => s.status === 'submitted').slice(0, 5) : [];
@@ -31,6 +33,17 @@ if (!(Astro.locals as any).runtime?.env?.MEDIA) warnings.push('R2(MEDIA)가 연�
         <a class="stat" href="/admin/analytics?range=7d"><b>{fmtNum(kpi.weekVisitors)}</b><span>최근 7일 방문자</span></a>
         <a class="stat" href="/admin/analytics?range=7d"><b>{fmtNum(kpi.weekPv)}</b><span>최근 7일 페이지뷰 (방문 {fmtNum(kpi.weekSessions)})</span></a>
         <a class="stat" href="/admin/analytics?range=7d"><b>{fmtNum(kpi.weekConv)}</b><span>최근 7일 전환 (예약 요청·문의·스테이 알림)</span></a>
+      </div>
+    </>
+  )}
+  {ms && (
+    <>
+      <div class="toolbar" style="margin:0 0 10px"><h2 class="h3" style="margin:0">회원 · 커뮤니티</h2><a class="small" href="/admin/members">회원 관리 →</a></div>
+      <div class="dash-kpi">
+        <a class="stat" href="/admin/members"><b>{fmtNum(ms.members)}</b><span>활동 회원 (오늘 가입 {ms.today})</span></a>
+        <a class="stat" href="/admin/members"><b>{fmtNum(ms.week)}</b><span>최근 7일 가입</span></a>
+        <a class="stat" href="/admin/community"><b>{fmtNum(ms.posts)}</b><span>공개 중인 커뮤니티 글</span></a>
+        <a class="stat" href="/admin/community?tab=reports"><b>{fmtNum(ms.openReports)}</b><span>처리할 신고</span></a>
       </div>
     </>
   )}

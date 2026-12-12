@@ -14,6 +14,10 @@ type Env = {
   MAIL_FROM?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  KAKAO_REST_API_KEY?: string;
+  KAKAO_CLIENT_SECRET?: string;
 };
 
 type Runtime = import('@astrojs/cloudflare').Runtime<Env>;

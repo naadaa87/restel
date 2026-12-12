@@ -1,11 +1,13 @@
 ---
 import { site, type Locale } from '@/config/site';
 import { getDict, localizePath } from '@/i18n';
+import { getPlatform, THEMES } from '@/lib/platform';
 import { fmt } from '@/lib/text';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
 const t = getDict(lang);
+const pf = getPlatform(lang);
 const L = (p: string) => localizePath(p, lang);
 const year = new Date().getFullYear();
 const biz = site.business;
@@ -22,12 +24,16 @@ const biz = site.business;
         <h4>{t.footer.links}</h4>
         <ul>
           <li><a href={L('/about')}>{t.nav.about}</a></li>
-          <li><a href={L('/spaces')}>{t.nav.spaces}</a></li>
+          <li><a href={L('/spaces')}>{pf.nav.find}</a></li>
+          <li>{THEMES.map((k, i) => <>{i > 0 && ' · '}<a href={L(`/theme/${k}`)}>{(pf.themes as any)[k].name}</a></>)}</li>
+          <li><a href={L('/stay')}>{t.nav.stay}</a></li>
           <li><a href={L('/sessions')}>{t.nav.sessions}</a></li>
           <li><a href={L('/krest')}>{t.nav.krest}</a></li>
           <li><a href={L('/guide')}>{t.nav.guide}</a></li>
           <li><a href={L('/journal')}>{t.nav.journal}</a></li>
           <li><a href={L('/faq')}>{t.nav.faq}</a></li>
+          <li><a href={L('/glossary')}>{pf.nav.glossary}</a></li>
+          <li><a href={L('/community')}>{pf.nav.community}</a> · <a href={L('/ranking')}>{pf.nav.ranking}</a></li>
           <li><a href={L('/my')}>{t.nav.myRequest}</a></li>
         </ul>
       </div>

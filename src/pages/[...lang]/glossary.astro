@@ -1,0 +1,44 @@
+---
+// 쉼 사전 — 검색·AI 답변에서 인용하기 쉬운 한 문단 정의 모음
+import Base from '@/layouts/Base.astro';
+import { site, locales } from '@/config/site';
+import { getDict, localizePath } from '@/i18n';
+import { getPlatform, langParam, FULL_LANGS } from '@/lib/platform';
+
+export function getStaticPaths() {
+  return locales.map((l) => ({ params: { lang: l === 'ko' ? undefined : l } }));
+}
+const lang = langParam(Astro.params.lang)!;
+const p = getPlatform(lang);
+const t = getDict(lang);
+const L = (x: string) => localizePath(x, lang);
+const g = p.glossary;
+const slug = (i: number) => `term-${i + 1}`;
+const setLd = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', '@id': site.url + L('/glossary'), name: g.title, description: g.seoDesc, inLanguage: lang,
+  hasDefinedTerm: g.terms.map((x: any, i: number) => ({ '@type': 'DefinedTerm', '@id': site.url + L('/glossary') + '#' + slug(i), name: x.term, alternateName: x.alt, description: x.def, inDefinedTermSet: site.url + L('/glossary') })) };
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: g.terms.slice(0, 8).map((x: any) => ({ '@type': 'Question', name: x.term, acceptedAnswer: { '@type': 'Answer', text: x.def } })) };
+const full = FULL_LANGS.includes(lang);
+---
+<Base lang={lang} path="/glossary" title={g.title} fullTitle={g.seoTitle} description={g.seoDesc} jsonLd={[setLd, faqLd]} hreflangs={FULL_LANGS} noindex={!full}>
+  <section class="section">
+    <div class="narrow narrow--wide">
+      <span class="kicker">{p.nav.glossary}</span>
+      <h1 class="h1" style="font-size:clamp(30px,4.5vw,46px)">{g.title}</h1>
+      <p class="lead" style="margin:14px 0 26px">{g.lead}</p>
+      <div class="chips" style="margin-bottom:28px">{g.terms.map((x: any, i: number) => <a class="chip" href={'#' + slug(i)}>{x.term}</a>)}</div>
+      <dl class="glossary">
+        {g.terms.map((x: any, i: number) => (
+          <div class="glossary__item" id={slug(i)}>
+            <dt><h2 class="h3" style="margin:0">{x.term}</h2><span class="small muted">{x.alt}</span></dt>
+            <dd>{x.def}</dd>
+          </div>
+        ))}
+      </dl>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:32px">
+        <a class="btn btn--primary" href={L('/spaces')}>{p.home.findCta}</a>
+        <a class="btn btn--ghost" href={L('/about')}>{t.nav.about}</a>
+        <a class="btn btn--ghost" href={L('/faq')}>{t.nav.faq}</a>
+      </div>
+    </div>
+  </section>
+</Base>

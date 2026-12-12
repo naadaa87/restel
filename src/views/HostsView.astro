@@ -3,6 +3,7 @@ import Base from '@/layouts/Base.astro';
 import type { Locale } from '@/config/site';
 import { pageSeo } from '@/lib/seo';
 import { getDict, localizePath } from '@/i18n';
+import { getPlatform, FULL_LANGS } from '@/lib/platform';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
@@ -10,6 +11,7 @@ const t = getDict(lang);
 const seo = pageSeo(t, 'hosts');
 const L = (p: string) => localizePath(p, lang);
 const h = t.hosts;
+const ph = (FULL_LANGS as readonly string[]).includes(lang) ? (getPlatform(lang) as any).hosts : null;
 const faqLd = h.faq?.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: h.faq.map((f: any) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : [];
 ---
 <Base lang={lang} path="/hosts" title={h.title} fullTitle={seo.fullTitle} description={seo.description || h.lead} keywords={seo.keywords} jsonLd={faqLd}>
@@ -18,7 +20,7 @@ const faqLd = h.faq?.length ? [{ '@context': 'https://schema.org', '@type': 'FAQ
       <div>
         <span class="kicker">{t.nav.hosts}</span>
         <h1 class="h1" style="font-size:clamp(30px,4.5vw,46px)">{h.title}</h1>
-        <p class="lead" style="margin:16px 0 24px">{h.lead}</p>
+        <p class="lead" style="margin:16px 0 24px">{ph?.lead || h.lead}</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <a class="btn btn--sage" href="/host/register">{h.cta}</a>
           <a class="btn btn--ghost" href="/host/login">{h.ctaLogin}</a>
@@ -27,6 +29,22 @@ const faqLd = h.faq?.length ? [{ '@context': 'https://schema.org', '@type': 'FAQ
       <img src="/images/sinchon/hall.webp" alt="" width="1400" height="1050" loading="lazy" />
     </div>
   </section>
+
+  {ph && (
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <h2 class="h2 center">{ph.typesTitle}</h2>
+        <div class="grid grid--2" style="margin-top:24px">
+          {ph.types.map((x: any) => <div class="card"><span class={`badge ${x.badge === 'STAY' ? 'badge--coral' : 'badge--sage'}`}>{x.badge}</span><h3 class="h3" style="margin-top:10px">{x.title}</h3><p class="muted">{x.body}</p><p class="small" style="margin:0;color:var(--ink-2)">{x.fit}</p></div>)}
+        </div>
+        <h2 class="h2 center" style="margin-top:56px">{ph.selectTitle}</h2>
+        <div class="grid grid--3" style="margin-top:24px">
+          {ph.select.map((x: any, i: number) => <div class="card"><span class="card__num">{i + 1}</span><h3 class="h3">{x.title}</h3><p class="muted" style="margin:0">{x.body}</p></div>)}
+          <div class="card" style="background:var(--paper)"><h3 class="h3">{ph.centerTitle}</h3><ul class="check" style="gap:6px;margin:8px 0 0">{ph.center.map((c: string) => <li>{c}</li>)}</ul></div>
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="section section--paper">
     <div class="container">

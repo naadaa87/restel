@@ -1,0 +1,47 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import PostList from '@/components/member/PostList.astro';
+import { site } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember } from '@/lib/members';
+import { BOARDS, isBoard, listPosts } from '@/lib/community';
+
+const lang = langParam(Astro.params.lang);
+const board = String(Astro.params.board || '');
+if (!lang || !isBoard(board)) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const res = d ? await listPosts(d, { board, page }).catch(() => null) : null;
+const b = BOARDS.find((x) => x.key === board)!;
+const info = (p.community.boards as any)[board];
+const path = `/community/${board}`;
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: p.community.title, item: site.url + L('/community') },
+  { '@type': 'ListItem', position: 2, name: info.name, item: site.url + L(path) },
+] };
+const canWrite = !b.adminOnly;
+---
+<Base lang={lang} path={path} title={`${info.name} — ${p.community.title}`} description={`${info.desc}. ${p.community.seoDesc}`.slice(0, 200)} jsonLd={[crumbs]} hideNotice noindex={page > 1}>
+  <section class="section section--tight">
+    <div class="container">
+      <nav class="crumbs"><a href={L('/community')}>{p.community.title}</a><span>›</span><span>{info.name}</span></nav>
+      <div class="toolbar" style="align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><h1 class="h1" style="font-size:clamp(26px,3.6vw,38px)">{b.icon} {info.name}</h1><p class="muted" style="margin:6px 0 0">{info.desc}</p></div>
+        {canWrite && <a class="btn btn--primary" href={me ? L(`${path}/write`) : L('/login') + '?next=' + encodeURIComponent(L(`${path}/write`))}>{me ? p.community.write : p.community.loginToWrite}</a>}
+      </div>
+      <div class="chips" style="margin:18px 0">{BOARDS.map((x) => <a class={`chip ${x.key === board ? 'is-on' : ''}`} href={L(`/community/${x.key}`)}>{(p.community.boards as any)[x.key].name}</a>)}</div>
+      {res && res.rows.length ? <PostList lang={lang} rows={res.rows} showBoard={false} /> : <p class="muted" style="margin:28px 0">{p.community.empty}</p>}
+      {res && res.pages > 1 && (
+        <nav class="pager">
+          {page > 1 && <a class="btn btn--ghost btn--sm" href={L(path) + (page > 2 ? `?page=${page - 1}` : '')}>← {p.community.prev}</a>}
+          <span class="small muted">{page} / {res.pages}</span>
+          {page < res.pages && <a class="btn btn--ghost btn--sm" href={L(path) + `?page=${page + 1}`}>{p.community.next} →</a>}
+        </nav>
+      )}
+    </div>
+  </section>
+</Base>

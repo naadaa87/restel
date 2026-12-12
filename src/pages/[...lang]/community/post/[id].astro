@@ -1,0 +1,114 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { site } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { fmtDate } from '@/lib/text';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, gradeOf } from '@/lib/members';
+import { getPost, listComments, addComment, toggleLike, hasLiked, setPostStatus, getComment, setCommentStatus, report, addView, excerpt, LIMITS } from '@/lib/community';
+import { sameOrigin } from '@/lib/auth';
+import { isBot } from '@/lib/analytics';
+
+const lang = langParam(Astro.params.lang);
+const id = Number(Astro.params.id);
+if (!lang || !id) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+if (!d) return new Response(null, { status: 404 });
+let post = await getPost(d, id);
+if (!post || post.status === 'deleted' || (post.status === 'hidden' && post.member_id !== me?.id)) return new Response(null, { status: 404 });
+const path = `/community/post/${id}`;
+const loginUrl = L('/login') + '?next=' + encodeURIComponent(L(path));
+let flashMsg = Astro.url.searchParams.get('ok') === 'posted' ? p.community.posted : Astro.url.searchParams.get('ok') === 'report' ? p.community.reportDone : '';
+let err = Astro.url.searchParams.get('err') === 'self' ? p.community.selfLike : Astro.url.searchParams.get('err') === 'limit' ? p.community.limit : '';
+if (Astro.request.method === 'POST') {
+  if (!me) return Astro.redirect(loginUrl, 303);
+  const fd = await Astro.request.formData();
+  const op = String(fd.get('op') || '');
+  if (!sameOrigin(Astro.request)) return Astro.redirect(L(path), 303);
+  if (op === 'like') { const r = await toggleLike(d, post, me.id); return Astro.redirect(L(path) + (r.self ? '?err=self' : '') + '#like', 303); }
+  if (op === 'comment') {
+    const body = String(fd.get('body') || '').trim();
+    if (body.length >= 1 && post.status === 'visible') { const cid = await addComment(d, post, me.id, body); return Astro.redirect(L(path) + (cid ? `#c${cid}` : '?err=limit#comments'), 303); }
+    return Astro.redirect(L(path) + '#comments', 303);
+  }
+  if (op === 'delete' && post.member_id === me.id) { await setPostStatus(d, post, 'deleted'); return Astro.redirect(L(`/community/${post.board}`), 303); }
+  if (op === 'delcomment') { const c = await getComment(d, Number(fd.get('cid'))); if (c && c.member_id === me.id && c.post_id === id) await setCommentStatus(d, c, 'deleted'); return Astro.redirect(L(path) + '#comments', 303); }
+  if (op === 'report') { await report(d, me.id, fd.get('cid') ? 'comment' : 'post', Number(fd.get('cid')) || id, String(fd.get('reason') || '')); return Astro.redirect(L(path) + '?ok=report', 303); }
+  return Astro.redirect(L(path), 303);
+}
+if (!isBot(Astro.request.headers.get('user-agent') || '') && me?.id !== post.member_id) { await addView(d, id); post.views += 1; }
+const [comments, liked] = await Promise.all([listComments(d, id), me ? hasLiked(d, id, me.id) : Promise.resolve(false)]);
+const left = post.mstatus === 'left';
+const g = gradeOf(post.mpoints || 0);
+const info = (p.community.boards as any)[post.board] || { name: post.board };
+const author = left ? p.community.byLeft : post.nickname;
+const ld: any = {
+  '@context': 'https://schema.org', '@type': post.board === 'qna' ? 'QAPage' : 'DiscussionForumPosting',
+  ...(post.board === 'qna'
+    ? { mainEntity: { '@type': 'Question', name: post.title, text: post.body.slice(0, 1000), answerCount: comments.length, datePublished: post.created_at, author: { '@type': 'Person', name: author },
+        ...(comments.length ? { suggestedAnswer: comments.slice(0, 5).map((c) => ({ '@type': 'Answer', text: c.body, datePublished: c.created_at, url: site.url + L(path) + `#c${c.id}`, author: { '@type': 'Person', name: c.mstatus === 'left' ? p.community.byLeft : c.nickname } })) } : {}) } }
+    : { headline: post.title, text: post.body.slice(0, 2000), url: site.url + L(path), datePublished: post.created_at, dateModified: post.updated_at, inLanguage: post.lang, author: { '@type': 'Person', name: author },
+        interactionStatistic: [{ '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: post.likes }, { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: comments.length }],
+        comment: comments.slice(0, 10).map((c) => ({ '@type': 'Comment', text: c.body, datePublished: c.created_at, author: { '@type': 'Person', name: c.mstatus === 'left' ? p.community.byLeft : c.nickname } })) }),
+};
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: p.community.title, item: site.url + L('/community') },
+  { '@type': 'ListItem', position: 2, name: info.name, item: site.url + L(`/community/${post.board}`) },
+  { '@type': 'ListItem', position: 3, name: post.title, item: site.url + L(path) },
+] };
+// 글은 작성 언어 하나로만 색인한다(다른 언어 경로는 같은 글을 가리키므로 대표 주소를 작성 언어로 고정)
+const postLang = post.lang as typeof lang;
+const thin = post.body.length < 80 && comments.length === 0;
+---
+<Base lang={lang} path={path} title={`${post.title} — ${info.name}`} description={excerpt(post.body, 150)} jsonLd={[ld, crumbs]} hideNotice noindex={post.status !== 'visible' || lang !== postLang || thin} locales={[postLang]} langFallback="/community" type="article" article={{ published: post.created_at, modified: post.updated_at, section: info.name }}>
+  <section class="section section--tight">
+    <div class="narrow narrow--wide">
+      <nav class="crumbs"><a href={L('/community')}>{p.community.title}</a><span>›</span><a href={L(`/community/${post.board}`)}>{info.name}</a></nav>
+      {flashMsg && <div class="alert alert--ok">{flashMsg}</div>}
+      {err && <div class="alert alert--error">{err}</div>}
+      {post.status === 'hidden' && <div class="alert alert--error">{p.community.hidden}</div>}
+      <article class="post">
+        <h1 class="h2 post__title">{post.title}</h1>
+        <div class="post__meta small muted">
+          <span>{left ? p.community.byLeft : <><span class="avatar avatar--sm">{post.avatar}</span> <b>{post.nickname}</b> {g.icon} {(p.grades as any)[g.key]}</>}</span>
+          <span>{fmtDate(post.created_at, lang)}</span><span>{p.community.views} {post.views}</span>
+        </div>
+        <div class="post__body" lang={post.lang}>{post.body}</div>
+        <div class="post__actions" id="like">
+          <form method="post" style="margin:0"><input type="hidden" name="op" value="like" /><button class={`btn btn--sm ${liked ? 'btn--primary' : 'btn--ghost'}`} type="submit" data-track="post-like">♥ {p.community.like} {post.likes}</button></form>
+          <a class="btn btn--ghost btn--sm" href={L(`/community/${post.board}`)}>{p.community.back}</a>
+          {me && me.id === post.member_id && post.status === 'visible' && (
+            <>
+              <a class="btn btn--ghost btn--sm" href={L(`/community/${post.board}/write`) + `?id=${post.id}`}>{p.community.edit}</a>
+              <form method="post" style="margin:0" onsubmit={`return confirm(${JSON.stringify(p.community.deleteConfirm)})`}><input type="hidden" name="op" value="delete" /><button class="btn btn--ghost btn--sm" type="submit">{p.community.delete}</button></form>
+            </>
+          )}
+          {me && me.id !== post.member_id && (
+            <details class="report"><summary class="small muted">{p.community.report}</summary>
+              <form method="post" class="report__form"><input type="hidden" name="op" value="report" /><input name="reason" maxlength="200" placeholder={p.community.reportReason} required /><button class="btn btn--ghost btn--sm" type="submit">{p.community.report}</button></form>
+            </details>
+          )}
+        </div>
+      </article>
+
+      <section id="comments" class="comments">
+        <h2 class="h3">{p.community.comments} {comments.length}</h2>
+        {comments.map((c) => { const cl = c.mstatus === 'left'; const cg = gradeOf(c.mpoints || 0); return (
+          <div class="comment" id={`c${c.id}`}>
+            <div class="small muted comment__head"><span>{cl ? p.community.byLeft : <>{c.avatar} <b>{c.nickname}</b> {cg.icon}</>}</span><span>{fmtDate(c.created_at, lang)}</span>
+              {me && me.id === c.member_id && <form method="post" style="margin:0;display:inline"><input type="hidden" name="op" value="delcomment" /><input type="hidden" name="cid" value={c.id} /><button class="linkbtn" type="submit">{p.community.delete}</button></form>}
+              {me && me.id !== c.member_id && <form method="post" style="margin:0;display:inline"><input type="hidden" name="op" value="report" /><input type="hidden" name="cid" value={c.id} /><input type="hidden" name="reason" value="comment" /><button class="linkbtn" type="submit">{p.community.report}</button></form>}
+            </div>
+            <p class="comment__body">{c.body}</p>
+          </div>
+        ); })}
+        {me ? (
+          post.status === 'visible' && <form method="post" class="form comment-form"><input type="hidden" name="op" value="comment" /><textarea name="body" rows="3" required maxlength={LIMITS.comment} placeholder={p.community.commentPh}></textarea><button class="btn btn--primary btn--sm" type="submit" style="justify-self:start" data-track="comment-submit">{p.community.commentSubmit}</button></form>
+        ) : <p class="muted small" style="margin-top:14px">{p.community.loginToComment} <a class="link" href={loginUrl}>{p.nav.login}</a></p>}
+      </section>
+    </div>
+  </section>
+</Base>

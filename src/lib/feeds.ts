@@ -37,6 +37,10 @@ ${items}
 
 export const STATIC_PATHS = ['/', '/about', '/sessions', '/spaces', '/krest', '/stay', '/guide', '/journal', '/faq', '/hosts', '/contact', '/terms', '/privacy', '/refund'];
 
+/** 한·영·일·중(번체·간체)으로만 색인하는 플랫폼 페이지 */
+export const PLATFORM_PATHS = ['/glossary', '/community', '/ranking', '/theme/rest', '/theme/healing', '/theme/meditation', '/theme/refresh', '/community/talk', '/community/tips', '/community/spots', '/community/qna'];
+const PLATFORM_LANGS: Locale[] = ['ko', 'en', 'ja', 'zh-tw', 'zh-cn'];
+
 export type SitemapEntry = { path: string; locales: Locale[]; lastmod: string; changefreq: string; priority: string; image?: string };
 
 /** 사이트맵에 올릴 페이지 목록. 공개된 공간 경로는 호출하는 쪽에서 더한다. */
@@ -49,6 +53,7 @@ export async function contentEntries(): Promise<SitemapEntry[]> {
     changefreq: p === '/' || p === '/journal' ? 'weekly' : ['/terms', '/privacy', '/refund'].includes(p) ? 'yearly' : 'monthly',
     priority: p === '/' ? '1.0' : ['/sessions', '/krest', '/journal'].includes(p) ? '0.8' : ['/terms', '/privacy', '/refund'].includes(p) ? '0.3' : '0.7',
   }));
+  for (const p of PLATFORM_PATHS) out.push({ path: p, locales: PLATFORM_LANGS, lastmod: today, changefreq: p.startsWith('/community') || p === '/ranking' ? 'daily' : 'monthly', priority: p.startsWith('/theme') || p === '/glossary' ? '0.8' : '0.6' });
   const bySlug = new Map<string, { locales: Locale[]; lastmod: string; image: string }>();
   for (const a of await allArticles()) {
     const cur = bySlug.get(a.slug) || { locales: [], lastmod: '1970-01-01', image: a.data.hero };

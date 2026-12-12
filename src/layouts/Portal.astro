@@ -5,6 +5,7 @@ const { title, kind, user, current = '', msg, err, badges = {} } = Astro.props;
 const hostNav = [
   { href: '/host', label: '대시보드', key: 'dash' },
   { href: '/host/bookings', label: '예약', key: 'bookings' },
+  { href: '/host/inquiries', label: '고객 문의', key: 'inquiries' },
   { href: '/host/spaces', label: '내 공간', key: 'spaces' },
   { href: '/host/settlement', label: '정산', key: 'settlement' },
   { href: '/host/center', label: '호스트 센터', key: 'center' },
@@ -17,6 +18,8 @@ const adminNav = [
   { href: '/admin/spaces', label: '공간', key: 'spaces' },
   { href: '/admin/bookings', label: '예약', key: 'bookings' },
   { href: '/admin/settlements', label: '정산', key: 'settlements' },
+  { href: '/admin/members', label: '회원', key: 'members' },
+  { href: '/admin/community', label: '커뮤니티', key: 'community' },
   { href: '/admin/inquiries', label: '문의', key: 'inquiries' },
   { href: '/admin/notices', label: '공지', key: 'notices' },
   { href: '/admin/settings', label: '설정', key: 'settings' },

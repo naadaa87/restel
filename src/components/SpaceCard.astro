@@ -2,24 +2,32 @@
 import type { Locale } from '@/config/site';
 import { getDict, localizePath, formatKRW } from '@/i18n';
 import { fmt } from '@/lib/text';
+import { getPlatform, THEME_ICON, sidoName } from '@/lib/platform';
 import { minPrice, type SpaceView } from '@/lib/spaces';
 
-interface Props { lang: Locale; space: SpaceView }
-const { lang, space: s } = Astro.props;
+interface Props { lang: Locale; space: SpaceView; rating?: { n: number; avg: number } }
+const { lang, space: s, rating } = Astro.props;
 const t = getDict(lang);
+const p = getPlatform(lang);
 const photo = s.photos[0];
 const price = minPrice(s);
+const isNew = s.type === 'partner' && s.createdAt && Date.now() - Date.parse(s.createdAt) < 45 * 86400000;
 ---
-<a class="card" href={localizePath(`/spaces/${s.slug}`, lang)} style="display:block">
-  {photo ? <img class="card__img" src={photo.sm || photo.src} alt={photo.alt || s.name} loading="lazy" width="640" height="480" /> : <div class="card__img" style="background:var(--paper-2)"></div>}
+<a class="card space-card" href={localizePath(`/spaces/${s.slug}`, lang)} style="display:block">
+  {photo ? <img class="card__img" src={photo.sm || photo.src} alt={photo.alt || s.name} loading="lazy" width="640" height="480" /> : <div class="card__img card__img--empty" aria-hidden="true">{(THEME_ICON as any)[s.themes[0]] || '🌙'}</div>}
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-    <span class={`badge ${s.type === 'flagship' ? 'badge--coral' : 'badge--sage'}`}>{s.type === 'flagship' ? t.common.flagship : t.common.partner}</span>
-    <span class="small muted">{s.region}</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class={`badge ${s.kind === 'stay' ? 'badge--coral' : 'badge--sage'}`}>{(p.kinds as any)[s.kind].short}</span>
+      {s.type === 'flagship' && <span class="badge badge--line">{t.common.flagship}</span>}
+      {isNew && <span class="badge badge--line">{p.find.new}</span>}
+    </span>
+    <span class="small muted">{s.region || sidoName(s.sido, lang)}</span>
   </div>
   <h3 class="h3">{s.name}</h3>
-  <p class="muted small" style="margin:4px 0 10px">{s.tagline}</p>
+  <p class="muted small" style="margin:4px 0 8px">{s.tagline}</p>
+  {s.themes.length > 0 && <p class="small space-card__themes">{s.themes.map((k) => <span>{(THEME_ICON as any)[k]} {(p.themes as any)[k]?.name}</span>)}</p>}
   <div class="small" style="display:flex;justify-content:space-between;color:var(--ink-2)">
-    <span>{fmt(t.spaces.capacity, { base: s.capacityBase, max: s.capacityMax })}</span>
-    {price > 0 && <span style="font-weight:700">{fmt(t.spaces.sessionsFrom, { price: formatKRW(price) })}</span>}
+    <span>{rating && rating.n > 0 ? <>★ {rating.avg.toFixed(1)} <span class="muted">({rating.n})</span></> : fmt(t.spaces.capacity, { base: s.capacityBase, max: s.capacityMax })}</span>
+    {price > 0 && <span style="font-weight:700">{s.kind === 'stay' ? formatKRW(price) + ' ~' : fmt(t.spaces.sessionsFrom, { price: formatKRW(price) })}</span>}
   </div>
 </a>

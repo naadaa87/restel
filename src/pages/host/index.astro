@@ -26,6 +26,7 @@ const showOnboarding = !steps[steps.length - 1].done;
 const todo: { label: string; count: number; href: string }[] = [];
 if (stats) {
   if (stats.requested) todo.push({ label: '응답을 기다리는 새 요청', count: stats.requested, href: '/host/bookings?status=requested' });
+  if (stats.spaceInquiries) todo.push({ label: '답변을 기다리는 고객 문의', count: stats.spaceInquiries, href: '/host/inquiries' });
   if (stats.unanswered) todo.push({ label: '답장하지 않은 고객 메시지', count: stats.unanswered, href: '/host/bookings?filter=unanswered' });
   if (stats.awaitingPayment) todo.push({ label: '확정됐지만 결제가 끝나지 않은 세션', count: stats.awaitingPayment, href: '/host/bookings?filter=unpaid' });
   const needEntry = bookings.filter((b) => b.status === 'confirmed' && b.payment_status === 'paid' && !b.entry_sent_at).length;

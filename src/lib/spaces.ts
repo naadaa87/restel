@@ -2,6 +2,7 @@
 import type { Locale } from '@/config/site';
 import { flagships, type SessionDef } from '@/data/flagship';
 import { db, listPublishedSpaces, getPublishedSpaceBySlug, parseJson, type SpaceRow } from './db';
+import { guessSido } from './platform';
 
 export interface SpaceView {
   slug: string;
@@ -27,6 +28,12 @@ export interface SpaceView {
   hostEmail?: string;
   blocked: { dates: string[]; weekdays: number[] };
   bufferMin: number;
+  // 플랫폼 분류
+  kind: 'rest' | 'stay';
+  themes: string[];
+  sido: string;
+  lodging: { type: string; no: string };
+  createdAt: string;
 }
 
 export function pickI18n(obj: any, lang: Locale, fallback = ''): string {
@@ -51,6 +58,7 @@ export function flagshipToView(f: (typeof flagships)[number], lang: Locale): Spa
     photos: f.photos.map((p) => ({ src: p.src, sm: p.sm, alt: p.alt[lang] || p.alt.en })),
     sessions: f.sessions, hours: f.hours, capacityBase: f.capacityBase, capacityMax: f.capacityMax, area: f.areaM2, operator: f.operator, hostId: null,
     blocked: { dates: [], weekdays: [] }, bufferMin: 60,
+    kind: 'rest', themes: ['rest', 'meditation', 'refresh'], sido: 'seoul', lodging: { type: '', no: '' }, createdAt: '2026-11-01',
   };
 }
 
@@ -63,13 +71,15 @@ export function rowToView(r: SpaceRow, lang: Locale): SpaceView {
   }));
   const hours = parseJson<any>(r.hours_json, {});
   const bl = parseJson<any>(r.blocked_json, {});
+  const lodging = parseJson<any>(r.lodging_json, {});
   return {
-    slug: r.slug, type: 'partner', region: pickI18n(parseJson(r.region, r.region), lang, r.region), name: pickI18n(parseJson(r.name_json, {}), lang, r.slug),
+    slug: r.slug, type: 'partner', region: cleanRegion(pickI18n(parseJson(r.region, r.region), lang, r.region)), name: pickI18n(parseJson(r.name_json, {}), lang, r.slug),
     tagline: pickI18n(parseJson(r.tagline_json, {}), lang), description: pickI18nList(parseJson(r.desc_json, {}), lang), features: pickI18nList(parseJson(r.features_json, []), lang),
     rules: pickI18nList(parseJson(r.rules_json, {}), lang), directions: pickI18nList(parseJson(r.directions_json, {}), lang), address: r.address, lat: r.lat, lng: r.lng,
     photos, sessions, hours: { open: hours.open || '07:00', close: hours.close || '24:00' }, capacityBase: r.capacity_base, capacityMax: r.capacity_max, area: r.area,
     operator: r.host_name || 'Partner', hostId: r.host_id, hostEmail: r.host_email,
     blocked: { dates: Array.isArray(bl.dates) ? bl.dates : [], weekdays: Array.isArray(bl.weekdays) ? bl.weekdays : [] }, bufferMin: Number(r.buffer_min || 60),
+    kind: r.kind === 'stay' ? 'stay' : 'rest', themes: String(r.themes || '').split(',').filter(Boolean), sido: r.sido || guessSido(r.address), lodging: { type: lodging.type || '', no: lodging.no || '' }, createdAt: r.created_at || '',
   };
 }
 
@@ -118,4 +128,10 @@ export function isClosedDate(s: SpaceView, dateStr: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
   if (s.blocked.dates.includes(dateStr)) return true;
   return s.blocked.weekdays.includes(weekdayOf(dateStr));
+}
+
+/** 지역 문구가 비어 있거나 빈 JSON으로 저장된 경우를 걸러낸다 */
+function cleanRegion(v: unknown): string {
+  const x = typeof v === 'string' ? v.trim() : '';
+  return x === '{}' || x === '[]' || x === 'null' ? '' : x;
 }

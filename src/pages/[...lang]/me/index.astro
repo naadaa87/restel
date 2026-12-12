@@ -1,0 +1,177 @@
+---
+// 마이 레스텔: 등급·쉼표·출석·뱃지·찜·내 글·문의·프로필
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import SpaceCard from '@/components/SpaceCard.astro';
+import { localizePath } from '@/i18n';
+import { fmt, fmtDate } from '@/lib/text';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, gradeOf, GRADES, BADGES, AVATARS, POINT_RULES, badgesOf, pointLogs, checkin, myRank, wishSlugs, updateProfile, validNickname, nicknameTaken, setPassword, identitiesOf, leaveMember, logoutCookies, loginCookies, getMember } from '@/lib/members';
+import { listPosts } from '@/lib/community';
+import { listInquiriesForMember } from '@/lib/db';
+import { getAllSpaces } from '@/lib/spaces';
+import { sameOrigin } from '@/lib/auth';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+let { d, me } = await currentMember(Astro);
+if (!d || !me) return Astro.redirect(L('/login') + '?next=' + encodeURIComponent(L('/me')), 302);
+const sp = Astro.url.searchParams;
+let msg = sp.get('welcome') ? p.auth.welcome : sp.get('ok') === 'saved' ? p.me.saved : sp.get('ok') === 'pw' ? p.me.pwChanged : '';
+if (sp.get('ok') === 'checkin') msg = fmt(p.me.checkinMsg, { n: sp.get('n') || '5', s: sp.get('s') || '1' });
+let err = '';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const op = String(fd.get('op') || '');
+  if (!sameOrigin(Astro.request)) err = p.auth.errors.generic;
+  else if (op === 'checkin') {
+    const r = await checkin(d, me);
+    return Astro.redirect(L('/me') + (r.done ? `?ok=checkin&n=${r.pts}&s=${r.streak}` : ''), 303);
+  } else if (op === 'profile') {
+    const nickname = String(fd.get('nickname') || '').trim().normalize('NFKC');
+    const avatar = String(fd.get('avatar') || ''); const bio = String(fd.get('bio') || '').trim().slice(0, 200);
+    if (!validNickname(nickname)) err = p.auth.errors.nickInvalid;
+    else if (await nicknameTaken(d, nickname, me.id)) err = p.auth.errors.nickTaken;
+    else {
+      await updateProfile(d, me.id, { nickname, avatar: AVATARS.includes(avatar) ? avatar : me.avatar, bio, marketing: !!fd.get('marketing') });
+      await loginCookies(Astro, { id: me.id, email: me.email, nickname });
+      return Astro.redirect(L('/me') + '?ok=saved#profile', 303);
+    }
+  } else if (op === 'password') {
+    const pw = String(fd.get('password') || '');
+    if (pw.length < 8 || pw.length > 100) err = p.auth.errors.pwShort;
+    else { await setPassword(d, me.id, pw); return Astro.redirect(L('/me') + '?ok=pw#profile', 303); }
+  } else if (op === 'leave') {
+    await leaveMember(d, me.id); logoutCookies(Astro);
+    return Astro.redirect(L('/login') + '?msg=left', 303);
+  }
+  me = (await getMember(d, me.id))!;
+}
+const g = gradeOf(me.points);
+const [badges, logs, rank, wish, posts, ids, inquiries] = await Promise.all([
+  badgesOf(d, me.id), pointLogs(d, me.id, 20), myRank(d, me), wishSlugs(d, me.id), listPosts(d, { memberId: me.id, size: 10 }), identitiesOf(d, me.id), listInquiriesForMember(d, me.id),
+]);
+const have = new Set(badges.map((b) => b.badge));
+const wished = wish.length ? (await getAllSpaces(Astro.locals, lang)).filter((s) => wish.includes(s.slug)) : [];
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+const checked = me.last_checkin === today;
+const gname = (k: string) => (p.grades as any)[k];
+const how = ['signup', 'checkin', 'streak7', 'streak30', 'post', 'comment', 'liked', 'review', 'booking', 'profile'];
+const cap = (k: string) => { const r = POINT_RULES[k]; return r.once ? p.me.caps.once : k === 'checkin' ? p.me.caps.checkin : k === 'post' ? p.me.caps.post : k === 'comment' ? p.me.caps.comment : k === 'liked' ? p.me.caps.liked : ''; };
+const next = sp.get('next');
+---
+<Base lang={lang} path="/me" title={p.me.title} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="container">
+      {msg && <div class="alert alert--ok" data-convert={sp.get('welcome') ? 'signup' : undefined}>{msg}{sp.get('welcome') && next && next.startsWith('/') && !next.startsWith('//') ? <> <a class="link" href={next}>→</a></> : null}</div>}
+      {err && <div class="alert alert--error">{err}</div>}
+      <div class="me-top">
+        <div class="card me-card">
+          <div class="me-id">
+            <span class="avatar avatar--lg">{me.avatar || '🌿'}</span>
+            <div>
+              <h1 class="h2" style="margin:0">{me.nickname}</h1>
+              <div class="small muted">{g.icon} {gname(g.key)} · Lv.{g.level} · {fmt(p.me.rank, { n: rank })}</div>
+            </div>
+          </div>
+          <div class="me-points"><b>{me.points.toLocaleString()}</b><span>{p.me.points}</span></div>
+          <div class="gradebar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(g.progress * 100)} aria-label={p.me.grade}><i style={`width:${(g.progress * 100).toFixed(1)}%`}></i></div>
+          <p class="small muted" style="margin:6px 0 0">{g.next ? fmt(p.me.nextGrade, { name: `${g.next.icon} ${gname(g.next.key)}`, n: g.toNext.toLocaleString() }) : p.me.topGrade}</p>
+        </div>
+        <div class="card me-card">
+          <h2 class="h3" style="margin-bottom:6px">{p.me.checkin}</h2>
+          <p class="muted small" style="margin:0 0 14px">🗓️ {fmt(p.me.streak, { n: checked ? me.streak : (me.last_checkin ? me.streak : 0) })}</p>
+          <form method="post" style="margin:0"><input type="hidden" name="op" value="checkin" /><button class={`btn btn--block ${checked ? 'btn--ghost' : 'btn--primary'}`} type="submit" disabled={checked} data-track="checkin">{checked ? '✓ ' + p.me.checkinDone : p.me.checkin + ' +5'}</button></form>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <a class="btn btn--ghost btn--sm" href={L('/community')}>{p.nav.community}</a>
+            <a class="btn btn--ghost btn--sm" href={L('/ranking')}>{p.nav.ranking}</a>
+            <a class="btn btn--ghost btn--sm" href={L('/spaces')}>{p.nav.find}</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="me-grid">
+        <div>
+          <div class="card">
+            <h2 class="h3">{p.me.badges} <span class="muted small">{badges.length}/{BADGES.length}</span></h2>
+            <div class="badge-grid">
+              {BADGES.map((b) => (
+                <div class={`badge-item ${have.has(b.key) ? '' : 'is-locked'}`} title={(p.badges as any)[b.key].desc}>
+                  <span class="badge-item__icon">{b.icon}</span>
+                  <b>{(p.badges as any)[b.key].name}</b>
+                  <span class="small muted">{(p.badges as any)[b.key].desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{p.me.wishlist}</h2>
+            {wished.length === 0 ? <p class="muted small">{p.me.wishEmpty} <a class="link" href={L('/spaces')}>{p.nav.find}</a></p> : <div class="grid grid--2">{wished.map((s) => <SpaceCard lang={lang} space={s} />)}</div>}
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{p.me.myPosts}</h2>
+            {posts.rows.length === 0 ? <p class="muted small">{p.me.postsEmpty} <a class="link" href={L('/community')}>{p.community.write}</a></p> : (
+              <ul class="post-list post-list--compact">{posts.rows.map((r) => <li><a href={L(`/community/post/${r.id}`)}><span class="post-list__title">{r.title}</span><span class="small muted">{(p.community.boards as any)[r.board]?.name} · ♥ {r.likes} · 💬 {r.comments}</span></a></li>)}</ul>
+            )}
+          </div>
+          {inquiries.length > 0 && (
+            <div class="card" style="margin-top:18px">
+              <h2 class="h3">{p.me.inquiries}</h2>
+              {inquiries.map((q) => (
+                <div class="inq">
+                  <div class="small muted">{fmtDate(q.created_at, lang)} · {q.space_slug} · <b>{q.reply ? p.me.inquiryReplied : p.me.inquiryWaiting}</b></div>
+                  <p style="margin:4px 0;white-space:pre-wrap">{q.message}</p>
+                  {q.reply && <p class="inq__reply">{q.reply}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <aside>
+          <div class="card">
+            <h2 class="h3">{p.me.history}</h2>
+            {logs.length === 0 ? <p class="muted small">{p.me.historyEmpty}</p> : (
+              <ul class="pt-list">{logs.map((l) => <li><span>{(p.me.reasons as any)[l.reason] || l.reason}<small class="muted"> · {l.day.slice(5).replace('-', '.')}</small></span><b class={l.points < 0 ? 'neg' : ''}>{l.points > 0 ? '+' : ''}{l.points}</b></li>)}</ul>
+            )}
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{p.me.howTitle}</h2>
+            <ul class="pt-list">{how.map((k) => <li><span>{(p.me.reasons as any)[k]}{cap(k) && <small class="muted"> · {cap(k)}</small>}</span><b>+{POINT_RULES[k].pts}</b></li>)}</ul>
+            <div class="grade-steps">{GRADES.map((x) => <span class={x.key === g.key ? 'is-on' : ''}>{x.icon} {gname(x.key)} <small>{x.min.toLocaleString()}</small></span>)}</div>
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{p.me.bookings}</h2>
+            <p class="muted small" style="margin:0 0 10px">{p.me.bookingsLead}</p>
+            <a class="btn btn--ghost btn--sm" href={L('/my')}>{p.me.bookings}</a>
+          </div>
+          <div class="card" style="margin-top:18px" id="profile">
+            <h2 class="h3">{p.me.profile}</h2>
+            <form method="post" class="form">
+              <input type="hidden" name="op" value="profile" />
+              <div class="field"><label>{p.auth.nickname}</label><input name="nickname" value={me.nickname} required minlength="2" maxlength="16" /></div>
+              <div class="field"><label>{p.me.avatar}</label><div class="avatar-pick">{AVATARS.map((a) => <label><input type="radio" name="avatar" value={a} checked={me!.avatar === a} /><span>{a}</span></label>)}</div></div>
+              <div class="field"><label>{p.me.bio}</label><textarea name="bio" rows="3" maxlength="200" placeholder={p.me.bioPh}>{me.bio}</textarea></div>
+              <label class="checkbox"><input type="checkbox" name="marketing" checked={!!me.marketing} /> <span>{p.auth.agreeMarketing}</span></label>
+              <button class="btn btn--primary btn--sm" type="submit" style="justify-self:start">{p.me.save}</button>
+            </form>
+            <p class="small muted" style="margin:16px 0 6px">{p.me.linked}: {[me.password_hash ? p.me.emailLogin : '', ...ids.map((x) => x === 'google' ? 'Google' : x === 'kakao' ? 'Kakao' : x)].filter(Boolean).join(' · ') || '—'}{me.email ? ` (${me.email})` : ''}</p>
+            {me.email && (
+              <details class="me-more"><summary>{p.me.changePw}</summary>
+                <form method="post" class="form" style="margin-top:10px"><input type="hidden" name="op" value="password" />
+                  <div class="field"><label>{p.me.newPassword}</label><input type="password" name="password" required minlength="8" autocomplete="new-password" /></div>
+                  <button class="btn btn--ghost btn--sm" type="submit" style="justify-self:start">{p.me.changePw}</button>
+                </form>
+              </details>
+            )}
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+              <form method="post" action="/logout" style="margin:0"><input type="hidden" name="lang" value={lang} /><button class="btn btn--ghost btn--sm" type="submit">{p.nav.logout}</button></form>
+              <form method="post" style="margin:0" onsubmit={`return confirm(${JSON.stringify(p.me.leaveConfirm)})`}><input type="hidden" name="op" value="leave" /><button class="btn btn--ghost btn--sm" type="submit" style="color:var(--gray)">{p.me.leave}</button></form>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>

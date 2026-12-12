@@ -5,7 +5,7 @@ import Portal from '@/layouts/Portal.astro';
 import { db, getHostByEmail, createHost, audit } from '@/lib/db';
 import { hashPassword, signSession, setCookieHeader, cookieName, sameOrigin } from '@/lib/auth';
 import { notifyAdmin } from '@/lib/email';
-import { str, BIZ_TYPES, SPACE_KINDS, HEARD_FROM, PLEDGES } from '@/lib/portal';
+import { str, BIZ_TYPES, SPACE_KINDS, HEARD_FROM, PLEDGES as REST_PLEDGES, STAY_PLEDGES } from '@/lib/portal';
 
 const env = (Astro.locals as any).runtime?.env || {};
 if ((Astro.locals as any).host) return Astro.redirect('/host');
@@ -13,10 +13,14 @@ let err = '';
 let errStep = 0;
 const v: Record<string, string> = {};
 const checked: Record<string, boolean> = {};
+let PLEDGES = REST_PLEDGES;
+v.listing_kind = 'rest';
 if (Astro.request.method === 'POST') {
   const fd = await Astro.request.formData();
+  v.listing_kind = str(fd, 'listing_kind') === 'stay' ? 'stay' : 'rest';
+  PLEDGES = v.listing_kind === 'stay' ? STAY_PLEDGES : REST_PLEDGES;
   for (const k of ['email', 'name', 'phone', 'company', 'biz_type', 'biz_no', 'biz_address', 'space_kind', 'region', 'website', 'heard', 'intro']) v[k] = str(fd, k);
-  for (const p of PLEDGES) checked[p.key] = !!fd.get(`pledge_${p.key}`);
+  for (const p of PLEDGES) checked[p.key] = !!fd.get(`pledge_${v.listing_kind}_${p.key}`);
   const pw = str(fd, 'password'), pw2 = str(fd, 'password2');
   const d = await db(Astro.locals);
   const missingPledge = PLEDGES.filter((p) => !checked[p.key]);
@@ -33,9 +37,10 @@ if (Astro.request.method === 'POST') {
   else if (!fd.get('agree')) { err = '이용약관과 개인정보처리방침에 동의해 주세요.'; errStep = 2; }
   else if (await getHostByEmail(d, v.email)) { err = '이미 가입된 이메일입니다. 로그인해 주세요.'; errStep = 0; }
   else {
-    const pledge = { agreedAt: new Date().toISOString(), items: Object.fromEntries(PLEDGES.map((p) => [p.key, true])), version: 1 };
+    const pledge = { agreedAt: new Date().toISOString(), kind: v.listing_kind, items: Object.fromEntries(PLEDGES.map((p) => [p.key, true])), version: 2 };
     const profile = { website: v.website, heard: v.heard, intro: v.intro, notifyEmail: !!fd.get('notify_email') };
     const id = await createHost(d, { email: v.email, password_hash: await hashPassword(pw), name: v.name, phone: v.phone, company: v.company, biz_type: v.biz_type, biz_no: v.biz_no, biz_address: v.biz_address, space_kind: v.space_kind, region: v.region, pledge_json: JSON.stringify(pledge), profile_json: JSON.stringify(profile) });
+    await d.prepare('UPDATE hosts SET listing_kind = ? WHERE id = ?').bind(v.listing_kind, id).run();
     await audit(d, `host:${v.email}`, 'host.register', String(id), `${v.company} / ${v.space_kind} / ${v.region}`);
     await notifyAdmin(env, `새 호스트 가입 · ${v.name}`, `${v.email} / ${v.phone} / ${v.company}\n형태: ${v.biz_type} · ${v.space_kind} · ${v.region}\n승인: ${env.SITE_URL || site.url}/admin/hosts/${id}`);
     const token = await signSession(env, { t: 'host', id, email: v.email.toLowerCase(), name: v.name, exp: Date.now() + 30 * 86400 * 1000 });
@@ -80,6 +85,13 @@ if (Astro.request.method === 'POST') {
             <div class="field"><label>사업자등록번호</label><input name="biz_no" value={v.biz_no || ''} placeholder="000-00-00000" inputmode="numeric" /><div class="hint">개인은 비워 두셔도 됩니다. 정산 전까지 입력하면 됩니다.</div></div>
             <div class="field"><label>사업장 주소</label><input name="biz_address" value={v.biz_address || ''} placeholder="시·구·동까지" /></div>
           </div>
+          <div class="field"><label>입점 유형 <span class="req">*</span></label>
+            <select name="listing_kind" id="listing-kind">
+              <option value="rest" selected={v.listing_kind !== 'stay'}>REST — 시간 단위 휴식 공간 (공간대여, 자정 전 종료)</option>
+              <option value="stay" selected={v.listing_kind === 'stay'}>STAY — 레스텔 스테이 (숙박업으로 신고·등록한 시설)</option>
+            </select>
+            <div class="hint">하룻밤 머무는 상품은 숙박업 신고·등록 시설만 입점할 수 있습니다. 두 유형을 모두 운영한다면 먼저 하나로 가입한 뒤 공간마다 유형을 고를 수 있습니다.</div>
+          </div>
           <div class="form__row">
             <div class="field"><label>현재 운영 중인 공간 형태 <span class="req">*</span></label>
               <select name="space_kind" required><option value="">선택</option>{SPACE_KINDS.map((k) => <option value={k.code} selected={v.space_kind === k.code}>{k.label}</option>)}</select></div>
@@ -96,9 +108,20 @@ if (Astro.request.method === 'POST') {
         <div class="wizard__step">
           <h2 class="h3">3. 레스텔 운영 기준 서약</h2>
           <div class="callout callout--sage small">레스텔은 숙박시설이 아닌 <strong>휴식 공간대여</strong>입니다. 아래 기준은 호스트와 레스텔 모두를 지키는 약속이며, 모든 항목에 동의해야 가입할 수 있습니다. 승인 후에도 기준을 어기면 노출이 중단될 수 있습니다.</div>
-          <div class="pledge">
-            {PLEDGES.map((p) => <label><input type="checkbox" name={`pledge_${p.key}`} checked={!!checked[p.key]} required /> <span>{p.text}</span></label>)}
+          <div class="pledge" data-pledge="rest" style={v.listing_kind === 'stay' ? 'display:none' : ''}>
+            {REST_PLEDGES.map((p) => <label><input type="checkbox" name={`pledge_rest_${p.key}`} checked={v.listing_kind !== 'stay' && !!checked[p.key]} required={v.listing_kind !== 'stay'} /> <span>{p.text}</span></label>)}
           </div>
+          <div class="pledge" data-pledge="stay" style={v.listing_kind === 'stay' ? '' : 'display:none'}>
+            <p class="small muted" style="margin:0 0 4px">레스텔 스테이는 숙박업으로 신고·등록한 시설만 입점합니다. 아래 다섯 가지에 동의해 주세요.</p>
+            {STAY_PLEDGES.map((p) => <label><input type="checkbox" name={`pledge_stay_${p.key}`} checked={v.listing_kind === 'stay' && !!checked[p.key]} required={v.listing_kind === 'stay'} /> <span>{p.text}</span></label>)}
+          </div>
+          <script is:inline>
+            (function () {
+              var sel = document.getElementById('listing-kind'); if (!sel) return;
+              function sync() { document.querySelectorAll('[data-pledge]').forEach(function (box) { var on = box.getAttribute('data-pledge') === sel.value; box.style.display = on ? '' : 'none'; box.querySelectorAll('input').forEach(function (i) { i.required = on; if (!on) i.checked = false; }); }); }
+              sel.addEventListener('change', sync);
+            })();
+          </script>
           <label class="checkbox"><input type="checkbox" name="agree" required /> <span><a href="/terms" target="_blank" style="text-decoration:underline">이용약관</a>·<a href="/privacy" target="_blank" style="text-decoration:underline">개인정보처리방침</a>과 <a href="/hosts" target="_blank" style="text-decoration:underline">호스트 입점 안내</a>의 수수료·정산 조건(입점비 없음, 성사 세션 수수료 기본 15%)에 동의합니다.</span></label>
           <div class="wizard__actions"><button type="button" class="btn btn--ghost" data-prev>이전</button><button type="button" class="btn btn--primary" data-next>다음</button></div>
         </div>

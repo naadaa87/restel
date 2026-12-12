@@ -33,7 +33,9 @@ export function sectionOf(key: string, notFound = false) {
   const map: Record<string, string> = {
     '': 'home', about: 'about', sessions: 'sessions', krest: 'krest', stay: 'stay', guide: 'guide', faq: 'faq',
     contact: 'contact', hosts: 'hosts', my: 'my', terms: 'legal', privacy: 'legal', refund: 'legal',
+    ranking: 'ranking', glossary: 'glossary', login: 'auth', signup: 'auth', password: 'auth', me: 'me', theme: 'theme',
   };
+  if (a === 'community') return b === 'post' ? 'community_post' : 'community';
   if (a === 'spaces') return b ? 'space' : 'spaces';
   if (a === 'journal') return b ? 'journal_post' : 'journal';
   if (a === 'book') return b === 'done' ? 'book_done' : 'book';
@@ -42,6 +44,7 @@ export function sectionOf(key: string, notFound = false) {
 export const SECTION_KO: Record<string, string> = {
   home: '홈', about: '레스텔이란', sessions: '세션·요금', spaces: '공간 목록', space: '공간 상세(신촌 등)', krest: 'K-REST', stay: '레스텔 스테이',
   guide: '이용 안내', faq: 'FAQ', journal: '저널 목록', journal_post: '저널 글', book: '예약 요청 작성', book_done: '예약 요청 완료',
+  community: '커뮤니티 목록', community_post: '커뮤니티 글', ranking: '랭킹', glossary: '쉼 사전', theme: '테마 페이지', auth: '로그인·가입', me: '마이 페이지',
   my: '내 요청 조회', contact: '문의', hosts: '호스트 입점 안내', legal: '약관·정책', notfound: '없는 페이지(404)', other: '기타',
 };
 
@@ -240,7 +243,7 @@ export async function kpiReport(d: D1Database, R: Range) {
     q(`SELECT label, target, MAX(zone) zone, COUNT(*) n, COUNT(DISTINCT vid) visitors FROM analytics_events WHERE type = 'click' AND day BETWEEN ?1 AND ?2 GROUP BY label, target ORDER BY n DESC LIMIT 20`), // 23
     q(`SELECT e.page_key, COUNT(*) n, SUM(CASE WHEN s.n = 1 THEN 1 ELSE 0 END) bounces FROM analytics_events e JOIN (SELECT sid, COUNT(*) n FROM analytics_events WHERE ${PV} GROUP BY sid) s ON s.sid = e.sid WHERE e.type = 'pageview' AND e.day BETWEEN ?1 AND ?2 AND e.entry = 1 GROUP BY e.page_key ORDER BY n DESC LIMIT 12`), // 24
     q(`SELECT page_key, COUNT(*) n FROM (SELECT page_key, ROW_NUMBER() OVER (PARTITION BY sid ORDER BY ts DESC) rn FROM analytics_events WHERE ${PV}) WHERE rn = 1 GROUP BY page_key ORDER BY n DESC LIMIT 12`), // 25
-    q(`SELECT COUNT(DISTINCT sid) all_s, COUNT(DISTINCT CASE WHEN section IN ('sessions', 'space', 'spaces', 'krest', 'stay') THEN sid END) offer_s, COUNT(DISTINCT CASE WHEN section = 'book' THEN sid END) book_s FROM analytics_events WHERE ${PV}`), // 26
+    q(`SELECT COUNT(DISTINCT sid) all_s, COUNT(DISTINCT CASE WHEN section IN ('sessions', 'space', 'spaces', 'krest', 'stay', 'theme') THEN sid END) offer_s, COUNT(DISTINCT CASE WHEN section = 'book' THEN sid END) book_s FROM analytics_events WHERE ${PV}`), // 26
     q(`SELECT path, COUNT(*) n FROM analytics_events WHERE ${PV} AND section = 'notfound' GROUP BY path ORDER BY n DESC LIMIT 10`), // 27
     q(`SELECT COUNT(*) n, SUM(CASE WHEN status IN ('confirmed', 'completed') THEN 1 ELSE 0 END) confirmed FROM bookings WHERE ${kstDate('created_at')} BETWEEN ?1 AND ?2`), // 28
     q(`SELECT topic, COUNT(*) n FROM inquiries WHERE kind = 'contact' AND ${kstDate('created_at')} BETWEEN ?1 AND ?2 GROUP BY topic`), // 29
@@ -358,3 +361,46 @@ export function fmtDur(sec: number) {
 export function fmtNum(n: number) { return Math.round(n || 0).toLocaleString('ko-KR'); }
 export function fmtPct(r: number, digits = 1) { return `${((r || 0) * 100).toFixed(digits)}%`; }
 export const isLocale = (s: string): s is Locale => (locales as string[]).includes(s);
+
+// ---------- 플랫폼(회원·커뮤니티·공간) KPI ----------
+export async function platformKpi(d: D1Database, R: Range) {
+  const kd = (col: string) => `date(datetime(${col}, '+9 hours'))`;
+  const q = (sql: string, from = R.from, to = R.to) => d.prepare(sql).bind(from, to);
+  const res = await d.batch([
+    q(`SELECT COUNT(*) n FROM members WHERE status != 'left' AND nickname != 'RESTEL' AND ${kd('created_at')} BETWEEN ?1 AND ?2`), // 0
+    q(`SELECT COUNT(*) n FROM members WHERE status != 'left' AND nickname != 'RESTEL' AND ${kd('created_at')} BETWEEN ?1 AND ?2`, R.prevFrom, R.prevTo), // 1
+    q(`SELECT COALESCE(i.provider, 'email') provider, COUNT(*) n FROM members m LEFT JOIN member_identities i ON i.member_id = m.id WHERE m.status != 'left' AND m.nickname != 'RESTEL' AND ${kd('m.created_at')} BETWEEN ?1 AND ?2 GROUP BY 1 ORDER BY n DESC`), // 2
+    q(`SELECT COUNT(DISTINCT member_id) active, SUM(CASE WHEN reason = 'checkin' THEN 1 ELSE 0 END) checkins, SUM(CASE WHEN points > 0 THEN points ELSE 0 END) issued FROM point_logs WHERE day BETWEEN ?1 AND ?2`), // 3
+    q(`SELECT COUNT(*) n FROM posts WHERE status != 'deleted' AND board != 'notice' AND ${kd('created_at')} BETWEEN ?1 AND ?2`), // 4
+    q(`SELECT COUNT(*) n FROM comments WHERE status != 'deleted' AND ${kd('created_at')} BETWEEN ?1 AND ?2`), // 5
+    q(`SELECT COUNT(*) n FROM post_likes WHERE ${kd('created_at')} BETWEEN ?1 AND ?2`), // 6
+    q(`SELECT COUNT(*) n, AVG(rating) avg FROM reviews WHERE status = 'visible' AND ${kd('created_at')} BETWEEN ?1 AND ?2`), // 7
+    q(`SELECT COUNT(*) n FROM wishlists WHERE ${kd('created_at')} BETWEEN ?1 AND ?2`), // 8
+    q(`SELECT COUNT(*) n FROM inquiries WHERE kind = 'space' AND ${kd('created_at')} BETWEEN ?1 AND ?2`), // 9
+    q(`SELECT board, COUNT(*) n FROM posts WHERE status != 'deleted' AND ${kd('created_at')} BETWEEN ?1 AND ?2 GROUP BY board ORDER BY n DESC`), // 10
+    q(`SELECT page_key, COUNT(*) pv, COUNT(DISTINCT vid) visitors FROM analytics_events WHERE type = 'pageview' AND section = 'space' AND day BETWEEN ?1 AND ?2 GROUP BY page_key ORDER BY pv DESC LIMIT 15`), // 11
+    q(`SELECT space_slug, COUNT(*) n FROM wishlists WHERE ${kd('created_at')} BETWEEN ?1 AND ?2 GROUP BY space_slug`), // 12
+    q(`SELECT space_slug, COUNT(*) n FROM bookings WHERE ${kd('created_at')} BETWEEN ?1 AND ?2 GROUP BY space_slug`), // 13
+    q(`SELECT space_slug, COUNT(*) n FROM inquiries WHERE kind = 'space' AND ${kd('created_at')} BETWEEN ?1 AND ?2 GROUP BY space_slug`), // 14
+    d.prepare("SELECT COUNT(*) n FROM members WHERE status = 'active' AND nickname != 'RESTEL'"), // 15
+    d.prepare("SELECT SUM(CASE WHEN points < 100 THEN 1 ELSE 0 END) seed, SUM(CASE WHEN points >= 100 AND points < 300 THEN 1 ELSE 0 END) sprout, SUM(CASE WHEN points >= 300 AND points < 800 THEN 1 ELSE 0 END) leaf, SUM(CASE WHEN points >= 800 AND points < 2000 THEN 1 ELSE 0 END) tree, SUM(CASE WHEN points >= 2000 AND points < 5000 THEN 1 ELSE 0 END) forest, SUM(CASE WHEN points >= 5000 THEN 1 ELSE 0 END) moon FROM members WHERE status = 'active' AND nickname != 'RESTEL'"), // 16
+    q(`SELECT lang, COUNT(*) n FROM members WHERE status != 'left' AND nickname != 'RESTEL' AND ${kd('created_at')} BETWEEN ?1 AND ?2 GROUP BY lang ORDER BY n DESC`), // 17
+    q(`SELECT theme, COUNT(*) pv FROM (SELECT substr(page_key, 8) theme FROM analytics_events WHERE type = 'pageview' AND section = 'theme' AND day BETWEEN ?1 AND ?2) GROUP BY theme ORDER BY pv DESC`), // 18
+    d.prepare("SELECT status, COUNT(*) n FROM spaces GROUP BY status"), // 19
+    d.prepare("SELECT status, COUNT(*) n FROM hosts GROUP BY status"), // 20
+  ]);
+  const all = (i: number) => (res[i]?.results || []) as Row[];
+  const one = (i: number) => (all(i)[0] || {}) as Row;
+  const bySlug = (i: number) => Object.fromEntries(all(i).map((r) => [r.space_slug, r.n]));
+  const wish = bySlug(12), book = bySlug(13), inq = bySlug(14);
+  const slugs = new Set<string>([...all(11).map((r) => String(r.page_key).replace('/spaces/', '')), ...Object.keys(wish), ...Object.keys(book), ...Object.keys(inq)]);
+  const pvMap = Object.fromEntries(all(11).map((r) => [String(r.page_key).replace('/spaces/', ''), r]));
+  const spaces = [...slugs].map((slug) => ({ slug, pv: pvMap[slug]?.pv || 0, visitors: pvMap[slug]?.visitors || 0, wishes: wish[slug] || 0, bookings: book[slug] || 0, inquiries: inq[slug] || 0 }))
+    .sort((a, b) => b.pv - a.pv || b.bookings - a.bookings).slice(0, 15);
+  return {
+    signups: one(0).n || 0, prevSignups: one(1).n || 0, providers: all(2), active: one(3).active || 0, checkins: one(3).checkins || 0, issued: one(3).issued || 0,
+    posts: one(4).n || 0, comments: one(5).n || 0, likes: one(6).n || 0, reviews: one(7).n || 0, reviewAvg: one(7).avg || 0, wishes: one(8).n || 0, spaceInquiries: one(9).n || 0,
+    boards: all(10), spaces, totalMembers: one(15).n || 0, grades: one(16), signupLangs: all(17), themes: all(18),
+    spaceStatus: Object.fromEntries(all(19).map((r) => [r.status, r.n])), hostStatus: Object.fromEntries(all(20).map((r) => [r.status, r.n])),
+  };
+}

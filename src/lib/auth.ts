@@ -64,7 +64,8 @@ async function hmac(secret: string, data: string) {
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
 }
 
-export type Session = { t: 'host' | 'admin'; id?: number; email: string; name?: string; exp: number };
+export type SessionKind = 'host' | 'admin' | 'member';
+export type Session = { t: SessionKind; id?: number; email: string; name?: string; exp: number };
 
 export async function signSession(env: any, s: Session): Promise<string> {
   const payload = b64url(enc.encode(JSON.stringify(s)));
@@ -73,7 +74,7 @@ export async function signSession(env: any, s: Session): Promise<string> {
   const sig = await hmac(secret, payload);
   return `${payload}.${sig}`;
 }
-export async function readSession(env: any, token: string | undefined | null, type: 'host' | 'admin'): Promise<Session | null> {
+export async function readSession(env: any, token: string | undefined | null, type: SessionKind): Promise<Session | null> {
   if (!token) return null;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
@@ -88,7 +89,9 @@ export async function readSession(env: any, token: string | undefined | null, ty
   } catch { return null; }
 }
 
-export function cookieName(type: 'host' | 'admin') { return type === 'host' ? 'restel_host' : 'restel_admin'; }
+export function cookieName(type: SessionKind) { return type === 'host' ? 'restel_host' : type === 'member' ? 'restel_member' : 'restel_admin'; }
+/** 화면 표시용(로그인 여부·닉네임). 인증에는 쓰지 않는다 — HttpOnly가 아니라 헤더 스크립트가 읽는다 */
+export const MEMBER_HINT_COOKIE = 'restel_mn';
 
 export function setCookieHeader(name: string, value: string, maxAgeSec: number, secure: boolean) {
   return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? '; Secure' : ''}`;
@@ -116,3 +119,23 @@ export function adminCredsOk(env: any, email: string, password: string) {
   if (!e || !p) return { ok: false, reason: 'ADMIN_EMAIL / ADMIN_PASSWORD 환경 변수가 설정되지 않았습니다.' };
   return { ok: email.toLowerCase().trim() === e && password === p, reason: '' };
 }
+
+// ---------- 짧게 쓰는 서명 데이터 (간편 로그인 state, 가입 대기 정보) ----------
+export async function signData(env: any, data: Record<string, any>, ttlSec: number): Promise<string> {
+  const secret = await sessionSecret(env);
+  if (!secret) throw new Error('세션 키를 준비하지 못했습니다(D1 연결 확인).');
+  const payload = b64url(enc.encode(JSON.stringify({ ...data, exp: Date.now() + ttlSec * 1000 })));
+  return `${payload}.${await hmac(secret, 'data:' + payload)}`;
+}
+export async function readData<T = Record<string, any>>(env: any, token: string | undefined | null): Promise<T | null> {
+  if (!token) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const secret = await sessionSecret(env);
+  if (!secret || (await hmac(secret, 'data:' + payload)) !== sig) return null;
+  try {
+    const o = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    return o.exp && o.exp > Date.now() ? (o as T) : null;
+  } catch { return null; }
+}
+export function randomToken(bytes = 24) { return b64url(crypto.getRandomValues(new Uint8Array(bytes))); }

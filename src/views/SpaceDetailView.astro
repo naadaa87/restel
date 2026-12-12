@@ -5,12 +5,18 @@ import SessionCard from '@/components/SessionCard.astro';
 import type { Locale } from '@/config/site';
 import { site } from '@/config/site';
 import { pageSeo } from '@/lib/seo';
-import { getDict, localizePath } from '@/i18n';
+import { getDict, localizePath, formatKRW } from '@/i18n';
 import { fmt } from '@/lib/text';
 import type { SpaceView } from '@/lib/spaces';
+import { getPlatform, THEME_ICON, sidoName } from '@/lib/platform';
+import { gradeOf } from '@/lib/members';
+import { fmtDate } from '@/lib/text';
 
-interface Props { lang: Locale; space: SpaceView }
-const { lang, space: s } = Astro.props;
+interface Props { lang: Locale; space: SpaceView; social?: any; me?: { id: number; nickname: string; email: string | null } | null; flash?: { ok: string; e: string }; turnstileSiteKey?: string }
+const { lang, space: s, social = null, me = null, flash = { ok: '', e: '' }, turnstileSiteKey = '' } = Astro.props;
+const p = getPlatform(lang);
+const isStay = s.kind === 'stay';
+const myReview = me && social ? social.reviews.find((x: any) => x.member_id === me.id) : null;
 const t = getDict(lang);
 const L = (p: string) => localizePath(p, lang);
 const path = `/spaces/${s.slug}`;
@@ -25,7 +31,9 @@ const embed = s.lat && s.lng ? `https://www.google.com/maps?q=${s.lat},${s.lng}&
 const ld = {
   '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': site.url + path, name: s.name, description: s.tagline || s.description[0],
   image: s.photos.map((p) => site.url + p.src), url: site.url + L(path), telephone: site.contact.phone, email: site.contact.email, priceRange: '₩₩',
-  address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: 'Seoul', addressCountry: 'KR' },
+  address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: sidoName(s.sido, 'en') || 'Korea', addressCountry: 'KR' },
+  ...(social && social.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: social.rating, reviewCount: social.reviewCount, bestRating: 5 } } : {}),
+  keywords: s.themes.map((k) => (p.themes as any)[k]?.name).filter(Boolean).join(', '),
   ...(s.lat && s.lng ? { geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng } } : {}),
   hasMap: gmap,
   ...(s.slug === 'sinchon' ? { openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: s.hours.open, closes: s.hours.close === '24:00' ? '23:59' : s.hours.close }], address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: 'Seodaemun-gu', addressRegion: 'Seoul', addressCountry: 'KR' } } : {}),
@@ -39,16 +47,24 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   { '@type': 'ListItem', position: 3, name: s.name, item: site.url + L(path) },
 ] };
 ---
-<Base lang={lang} path={path} title={`${s.name} — ${s.region}`} fullTitle={seo.fullTitle} description={seo.description || `${s.tagline}. ${s.description[0] || ''}`.slice(0, 300)} keywords={seo.keywords} image={photo} jsonLd={[ld, crumbs]}>
+<Base lang={lang} path={path} title={`${s.name} — ${s.region}`} fullTitle={seo.fullTitle} description={seo.description || `${s.tagline}. ${s.description[0] || ''}`.slice(0, 300)} keywords={seo.keywords} image={photo} jsonLd={[ld, crumbs]} hideNotice={isStay}>
   <section class="section section--tight">
     <div class="container">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
-        <span class={`badge ${s.type === 'flagship' ? 'badge--coral' : 'badge--sage'}`}>{s.type === 'flagship' ? t.common.flagship : t.common.partner}</span>
+        <span class={`badge ${isStay ? 'badge--coral' : 'badge--sage'}`}>{(p.kinds as any)[s.kind].name}</span>
+        <span class="badge badge--line">{s.type === 'flagship' ? t.common.flagship : t.common.partner}</span>
         <span class="muted small">{s.region}</span>
-        <span class="badge badge--line">{t.common.notLodgingShort}</span>
+        {!isStay && <span class="badge badge--line">{t.common.notLodgingShort}</span>}
+        {social && social.reviewCount > 0 && <a class="small" href="#reviews">★ {social.rating.toFixed(1)} ({social.reviewCount})</a>}
       </div>
+      {flash.ok === 'inquiry' && <div class="alert alert--ok" data-convert="space-inquiry">{p.space.inquiryDone}</div>}
+      {flash.ok === 'review' && <div class="alert alert--ok">{p.space.reviewSaved}</div>}
+      {flash.e === 'short' && <div class="alert alert--error">{p.space.reviewShort}</div>}
+      {flash.e === 'inquiry' && <div class="alert alert--error">{p.space.inquiryError}</div>}
       <h1 class="h1" style="font-size:clamp(30px,4.5vw,46px)">{s.name}</h1>
       <p class="lead" style="margin-top:10px">{s.tagline}</p>
+      {s.themes.length > 0 && <div class="chips" style="margin-top:14px">{s.themes.map((k) => <a class="chip" href={L(`/theme/${k}`)}>{(THEME_ICON as any)[k]} {(p.themes as any)[k]?.name}</a>)}</div>}
+      {isStay && <div class="callout" style="margin-top:16px">{p.space.stayNote}</div>}
       {s.photos.length > 0 && (
         <div class="gallery" style="margin-top:28px">
           {s.photos.slice(0, 5).map((p, i) => <img src={p.src} alt={p.alt || fmt(t.space.galleryAlt, { name: s.name, n: i + 1 })} loading={i === 0 ? 'eager' : 'lazy'} />)}
@@ -66,8 +82,13 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
           <h2 class="h2" style="margin-top:40px">{t.space.featuresTitle}</h2>
           <ul class="check" style="gap:10px;grid-template-columns:1fr 1fr">{s.features.map((f) => <li>{f}</li>)}</ul>
         </>)}
-        <h2 class="h2" style="margin-top:40px" id="sessions">{t.space.sessionsTitle}</h2>
-        <div class="grid grid--2">{s.sessions.map((x) => <SessionCard lang={lang} session={x} compact href={L(`/book/${s.slug}?session=${x.code}`)} />)}</div>
+        <h2 class="h2" style="margin-top:40px" id="sessions">{isStay ? p.space.stayPrice : t.space.sessionsTitle}</h2>
+        {isStay ? (
+          <ul class="pt-list stay-prices">{s.sessions.map((x) => <li><span>{x.customName || (t.sessions.items as any)[x.code]?.name || x.code}</span><b>{formatKRW(x.priceWeekday)}{x.priceWeekend > x.priceWeekday && <small class="muted"> ~ {formatKRW(x.priceWeekend)}</small>}</b></li>)}</ul>
+        ) : (
+          <div class="grid grid--2">{s.sessions.map((x) => <SessionCard lang={lang} session={x} compact href={L(`/book/${s.slug}?session=${x.code}`)} />)}</div>
+        )}
+        {isStay && <p><a class="btn btn--primary btn--sm" href="#inquiry">{p.space.stayCta}</a></p>}
         {lang !== 'ko' && <p class="small muted">{t.common.refNote}</p>}
         {s.rules.length > 0 && (<>
           <h2 class="h2" style="margin-top:40px">{t.space.rulesTitle}</h2>
@@ -82,22 +103,63 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
           <a class="btn btn--ghost btn--sm" href={kmap} target="_blank" rel="noopener">{t.space.mapKakao}</a>
         </div>
         {embed && <iframe src={embed} width="100%" height="320" style="border:0;border-radius:16px" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title={t.space.mapGoogle}></iframe>}
+
+        <h2 class="h2" style="margin-top:44px" id="reviews">{p.space.reviews} {social && social.reviewCount > 0 && <span class="muted" style="font-size:18px">★ {social.rating.toFixed(1)} · {social.reviewCount}</span>}</h2>
+        {social && social.reviews.length > 0 ? social.reviews.map((rv: any) => (
+          <div class="review">
+            <div class="small muted review__head"><span>{rv.avatar} <b>{rv.nickname}</b> {gradeOf(rv.mpoints || 0).icon}</span><span class="review__stars" aria-label={`${rv.rating}/5`}>{'★'.repeat(rv.rating)}<i>{'★'.repeat(5 - rv.rating)}</i></span><span>{fmtDate(rv.created_at.slice(0, 10), lang)}</span></div>
+            <p lang={rv.lang}>{rv.body}</p>
+          </div>
+        )) : <p class="muted">{p.space.reviewEmpty}</p>}
+        {me ? (
+          <form method="post" class="form review-form">
+            <input type="hidden" name="op" value="review" />
+            <div class="field"><label>{p.space.rating}</label><div class="stars-pick">{[5, 4, 3, 2, 1].map((n) => <label><input type="radio" name="rating" value={n} checked={(myReview?.rating || 5) === n} /><span>{'★'.repeat(n)}</span></label>)}</div></div>
+            <div class="field"><label>{p.space.reviewWrite}</label><textarea name="body" rows="4" required minlength="10" maxlength="1500" placeholder={p.space.reviewPh}>{myReview?.body || ''}</textarea></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--primary btn--sm" type="submit">{p.space.reviewSubmit}</button>{myReview && <button class="btn btn--ghost btn--sm" type="submit" name="op" value="delreview" formnovalidate>{p.space.reviewDelete}</button>}</div>
+          </form>
+        ) : <p class="small muted">{p.space.reviewLogin} <a class="link" href={L('/login') + '?next=' + encodeURIComponent(L(path))}>{p.nav.login}</a></p>}
+
+        {s.type === 'partner' && (
+          <>
+            <h2 class="h2" style="margin-top:44px" id="inquiry">{isStay ? p.space.stayCta : p.space.inquiry}</h2>
+            <p class="muted">{p.space.inquiryLead}</p>
+            <form method="post" class="form">
+              <input type="hidden" name="op" value="inquiry" />
+              <div class="form__row">
+                <div class="field"><label>{p.space.inquiryName}</label><input name="name" required maxlength="80" value={me?.nickname || ''} /></div>
+                <div class="field"><label>{p.space.inquiryEmail}</label><input type="email" name="email" required maxlength="120" value={me?.email || ''} /></div>
+              </div>
+              <div class="field"><label>{p.space.inquiryMessage}</label><textarea name="message" rows="4" required minlength="5" maxlength="2000" placeholder={p.space.inquiryPh}></textarea></div>
+              <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" />
+              <label class="checkbox"><input type="checkbox" name="consent" required /> <span>{p.space.inquiryConsent}</span></label>
+              {turnstileSiteKey && <div class="cf-turnstile" data-sitekey={turnstileSiteKey}></div>}
+              <button class="btn btn--primary btn--sm" type="submit" style="justify-self:start" data-track="space-inquiry">{p.space.inquirySubmit}</button>
+            </form>
+          </>
+        )}
       </div>
       <aside class="sticky">
         <div class="card">
           <h3 class="h3" style="margin-bottom:12px">{s.name}</h3>
           <dl class="kv">
-            <dt>{t.space.hoursTitle}</dt><dd>{s.hours.open}–{s.hours.close} (KST)</dd>
+            {!isStay && <><dt>{t.space.hoursTitle}</dt><dd>{s.hours.open}–{s.hours.close} (KST)</dd></>}
             <dt>{t.book.people}</dt><dd>{fmt(t.spaces.capacity, { base: s.capacityBase, max: s.capacityMax })}</dd>
             {s.area && <><dt>{t.space.featuresTitle}</dt><dd>{s.area}</dd></>}
             <dt>{t.space.hostedBy}</dt><dd>{s.operator}</dd>
           </dl>
-          <a class="btn btn--primary btn--block" href={L(`/book/${s.slug}`)} style="margin-top:18px">{t.space.requestCta}</a>
-          <a class="btn btn--ghost btn--block" href={L('/guide')} style="margin-top:8px">{t.space.guideCta}</a>
-          <p class="small muted" style="margin:14px 0 0">{t.common.notLodging}</p>
+          {/* RESTEL STAY 등록 표시 */ isStay && <><dl class="kv" style="margin-top:0"><dt>{p.space.stayReg}</dt><dd>✓ {s.lodging.type}</dd></dl></>}
+          {isStay
+            ? <a class="btn btn--primary btn--block" href="#inquiry" style="margin-top:18px">{p.space.stayCta}</a>
+            : <a class="btn btn--primary btn--block" href={L(`/book/${s.slug}`)} style="margin-top:18px">{t.space.requestCta}</a>}
+          <form method="post" style="margin:8px 0 0" id="wish"><input type="hidden" name="op" value="wish" /><button class={`btn btn--block ${social?.wished ? 'btn--sage' : 'btn--ghost'}`} type="submit" data-track="wish">{social?.wished ? '♥ ' + p.space.wished : '♡ ' + (me ? p.space.wish : p.space.wishLogin)}{social && social.wishes > 0 ? ` · ${social.wishes}` : ''}</button></form>
+          {s.type === 'partner' && !isStay && <a class="btn btn--ghost btn--block" href="#inquiry" style="margin-top:8px">{p.space.inquiry}</a>}
+          {!isStay && <a class="btn btn--ghost btn--block" href={L('/guide')} style="margin-top:8px">{t.space.guideCta}</a>}
+          {!isStay && <p class="small muted" style="margin:14px 0 0">{t.common.notLodging}</p>}
         </div>
       </aside>
     </div>
   </section>
   <JournalStrip lang={lang} slugs={['sinchon-hongdae-ewha-rest', 'before-late-flight-seoul', 'campus-break-sinchon']} title={t.journal.relatedTitle} />
+  {turnstileSiteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
 </Base>

@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "find": "Raum finden",
+    "themes": "Themen",
+    "community": "Community",
+    "ranking": "Rangliste",
+    "login": "Anmelden",
+    "signup": "Registrieren",
+    "my": "Mein Bereich",
+    "logout": "Abmelden",
+    "glossary": "Ruhe-Glossar"
+  },
+  "themes": {
+    "rest": {
+      "name": "Ruhe",
+      "desc": "Zeit, in der nichts von Ihnen verlangt wird. Ein Nickerchen, eine stille Stunde oder zwei."
+    },
+    "healing": {
+      "name": "Erholung",
+      "desc": "Zeit, um Anspannung loszulassen. Tee, Wärme, Natur, ein langsamer Tag."
+    },
+    "meditation": {
+      "name": "Meditation",
+      "desc": "Zeit, den Atem zu beruhigen und Gedanken abzulegen. Geführte Sessions, Klangschalen, Stille."
+    },
+    "refresh": {
+      "name": "Auftanken",
+      "desc": "Aufladen, bevor es weitergeht: vor dem Flug, zwischen Plänen, zwischen zwei Aufgaben."
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Ruheraum stundenweise",
+      "short": "REST",
+      "desc": "Für ein paar Stunden mieten. Jede Session endet vor Mitternacht."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "Eine Nacht Ruhe an einem als Beherbergungsbetrieb registrierten Standort."
+    }
+  },
+  "home": {
+    "kicker": "RUHE · ERHOLUNG · MEDITATION · AUFTANKEN",
+    "platformTitle": "Räume zum Ausruhen, an einem Ort",
+    "platformSub": "RESTEL ist eine Plattform für Orte, die man aufsucht, um auszuruhen – von stundenweise gemieteten Ruheräumen bis zu RESTEL STAY für eine Nacht. Suchen Sie nach Thema und Region.",
+    "findCta": "Raum finden",
+    "themeTitle": "Vier Arten der Ruhe",
+    "themeSub": "Wählen Sie die Ruhe, die Sie heute brauchen.",
+    "telTitle": "Hotel, Motel, Hostel – und Restel",
+    "telBody": "„-tel“ bezeichnet kein Gebäude, sondern eine Art, Halt zu machen. Ein Restel ist weder ein Ort für die Nacht noch ein Ort für Treffen, sondern „ein Ort, an den man zum Ausruhen geht“. Es liegt zwischen Raumvermietung und Stay und dreht sich allein um Ruhe.",
+    "telItems": [
+      {
+        "name": "Hotel",
+        "body": "Halt mit Service und Etikette"
+      },
+      {
+        "name": "Motel",
+        "body": "Halt auf der Durchreise"
+      },
+      {
+        "name": "Hostel",
+        "body": "Halt, den Reisende teilen"
+      },
+      {
+        "name": "Restel",
+        "body": "Ein Raum, den man zum Ausruhen aufsucht"
+      }
+    ],
+    "communityTitle": "Menschen, die ihre Ruhe teilen",
+    "communityBody": "Mitglieder teilen, wie sie ausruhen, welche stillen Orte sie gefunden haben und was sie wissen möchten. Beiträge und tägliches Einchecken bringen Rest Points, die Ihre Stufe erhöhen und Abzeichen freischalten.",
+    "communityCta": "Zur Community",
+    "rankingCta": "Rangliste der Woche",
+    "joinCta": "Registrieren und 100 Rest Points erhalten",
+    "hostTitle": "Sie betreiben einen Raum zum Ausruhen?",
+    "hostBody": "Ein Meditationsraum, ein Erholungs-Stay, eine ruhige Lounge oder eine Fläche, die zu bestimmten Zeiten leer steht. Listen Sie den Raum bei RESTEL: Er wird in 12 Sprachen vorgestellt, und Anfragen verwalten Sie im Host-Center.",
+    "telKicker": "THE FOURTH -TEL"
+  },
+  "find": {
+    "title": "Raum finden",
+    "lead": "Finden Sie Räume für Ruhe, Erholung, Meditation und Auftanken nach Thema, Region und Art.",
+    "all": "Alle",
+    "kind": "Art",
+    "theme": "Thema",
+    "region": "Region",
+    "count": "{n} Räume",
+    "reset": "Filter löschen",
+    "empty": "Zu diesen Filtern gibt es noch keine Räume.",
+    "emptyCta": "Wenn Sie in dieser Gegend einen Ruheraum betreiben, bewerben Sie sich für einen Eintrag.",
+    "new": "Neu",
+    "reviews": "{n} Bewertungen",
+    "wishes": "{n} gemerkt"
+  }
+}

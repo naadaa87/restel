@@ -6,7 +6,7 @@ import { db, getSettings, setSetting, audit } from '@/lib/db';
 import { sameOrigin } from '@/lib/auth';
 import { flash } from '@/lib/portal';
 import {
-  resolveRange, kpiReport, realtime, monthProgress, addDays, SECTION_KO, KIND_KO, DEVICE_KO,
+  resolveRange, kpiReport, realtime, monthProgress, platformKpi, addDays, SECTION_KO, KIND_KO, DEVICE_KO,
   countryName, flag, langName, fmtDur, fmtNum, fmtPct,
 } from '@/lib/analytics';
 
@@ -28,9 +28,10 @@ const { msg, err } = flash(Astro.url);
 const R = resolveRange(Astro.url.searchParams);
 let rep: Awaited<ReturnType<typeof kpiReport>> | null = null, live: Awaited<ReturnType<typeof realtime>> | null = null, month: Awaited<ReturnType<typeof monthProgress>> | null = null;
 let loadErr = '';
+let pk: Awaited<ReturnType<typeof platformKpi>> | null = null;
 let targets = { visitors: 0, bookings: 0, cvr: 0 };
 if (d) {
-  try { [rep, live, month] = await Promise.all([kpiReport(d, R), realtime(d), monthProgress(d)]); }
+  try { [rep, live, month, pk] = await Promise.all([kpiReport(d, R), realtime(d), monthProgress(d), platformKpi(d, R)]); }
   catch (e: any) { loadErr = String(e?.message || e); }
   try { targets = { ...targets, ...JSON.parse((await getSettings(d)).kpi_targets || '{}') }; } catch {}
 }
@@ -204,6 +205,8 @@ const mProg = month ? [
               <tr><td>문의 (스테이 알림 제외)</td><td class="num"><b>{fmtNum(inqTotal - (inq.stay || 0))}건</b> <span class="muted">({fmtNum(rep.cur.conv.contact?.n || 0)})</span></td><td class="num muted">{Object.entries(inq).filter(([k]) => k !== 'stay').map(([k, v]) => `${({ use: '이용', host: '입점', biz: '제휴', press: '기타' } as any)[k] || k} ${v}`).join(' · ')}</td></tr>
               <tr><td>레스텔 스테이 알림 신청</td><td class="num"><b>{fmtNum(inq.stay || 0)}건</b> <span class="muted">({fmtNum(rep.cur.conv.stay?.n || 0)})</span></td><td></td></tr>
               <tr><td>호스트 가입</td><td class="num"><b>{fmtNum(rep.db.hostSignups)}명</b></td><td></td></tr>
+              <tr><td>회원 가입</td><td class="num"><b>{fmtNum(pk?.signups || 0)}명</b> <span class="muted">({fmtNum(rep.cur.conv.signup?.n || 0)})</span></td><td></td></tr>
+              <tr><td>공간 문의 (호스트에게)</td><td class="num"><b>{fmtNum(pk?.spaceInquiries || 0)}건</b> <span class="muted">({fmtNum(rep.cur.conv['space-inquiry']?.n || 0)})</span></td><td></td></tr>
             </tbody>
           </table>
           {rep.db.bookingLangs.length > 0 && <p class="small muted" style="margin:10px 0 0">예약 고객 안내 언어: {rep.db.bookingLangs.map((r: any) => `${langName(r.lang)} ${r.n}`).join(' · ')}</p>}
@@ -219,6 +222,43 @@ const mProg = month ? [
           ))}
         </div>
       </div>
+
+      {pk && (
+        <>
+          <h2 class="h3 kpi-h" id="members">회원 · 커뮤니티 · 공간</h2>
+          <div class="kpi-tiles">
+            <div class="kpi-tile"><span class="kpi-tile__label">신규 가입</span><b class="kpi-tile__value">{fmtNum(pk.signups)}</b><span class={`kpi-delta kpi-delta--${delta(pk.signups, pk.prevSignups).cls}`}>{delta(pk.signups, pk.prevSignups).text}</span><span class="kpi-tile__help">누적 활동 회원 {fmtNum(pk.totalMembers)}명</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">가입 전환율</span><b class="kpi-tile__value">{fmtPct(rep.cur.sessions ? pk.signups / rep.cur.sessions : 0, 2)}</b><span class="kpi-delta kpi-delta--flat">신규 가입 ÷ 방문 수</span><span class="kpi-tile__help">{pk.providers.map((x: any) => `${({ email: '이메일', google: '구글', kakao: '카카오' } as any)[x.provider] || x.provider} ${x.n}`).join(' · ') || '가입 없음'}</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">활동 회원</span><b class="kpi-tile__value">{fmtNum(pk.active)}</b><span class="kpi-delta kpi-delta--flat">쉼표를 적립한 회원 수</span><span class="kpi-tile__help">출석 {fmtNum(pk.checkins)}회 · 지급 쉼표 {fmtNum(pk.issued)}</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">커뮤니티 글 · 댓글</span><b class="kpi-tile__value">{fmtNum(pk.posts)} · {fmtNum(pk.comments)}</b><span class="kpi-delta kpi-delta--flat">좋아요 {fmtNum(pk.likes)}</span><span class="kpi-tile__help">{pk.boards.map((x: any) => `${({ notice: '공지', talk: '쉼 이야기', tips: '노하우', spots: '쉼터 추천', qna: '질문' } as any)[x.board] || x.board} ${x.n}`).join(' · ') || '새 글 없음'}</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">공간 찜</span><b class="kpi-tile__value">{fmtNum(pk.wishes)}</b><span class="kpi-delta kpi-delta--flat">회원이 찜한 횟수</span><span class="kpi-tile__help">관심 수요를 보는 지표</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">공간 후기</span><b class="kpi-tile__value">{fmtNum(pk.reviews)}</b><span class="kpi-delta kpi-delta--flat">{pk.reviews ? `평균 별점 ${Number(pk.reviewAvg).toFixed(1)}` : '새 후기 없음'}</span><span class="kpi-tile__help">공개된 후기 기준</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">호스트 문의</span><b class="kpi-tile__value">{fmtNum(pk.spaceInquiries)}</b><span class="kpi-delta kpi-delta--flat">공간 페이지에서 보낸 문의</span><span class="kpi-tile__help">스테이 예약 문의 포함</span></div>
+            <div class="kpi-tile"><span class="kpi-tile__label">입점 현황</span><b class="kpi-tile__value">{fmtNum(pk.spaceStatus.published || 0)}곳</b><span class="kpi-delta kpi-delta--flat">공개 중 파트너 공간</span><span class="kpi-tile__help">검토 대기 {pk.spaceStatus.submitted || 0} · 호스트 승인 {pk.hostStatus.approved || 0} · 대기 {pk.hostStatus.pending || 0}</span></div>
+          </div>
+          <div class="kpi-grid">
+            <div class="panel">
+              <h2 class="h3">공간별 성과</h2>
+              <p class="help">조회 → 찜 → 문의 → 예약 요청 순으로 관심이 얼마나 이어지는지 봅니다.</p>
+              {pk.spaces.length === 0 ? <p class="help">아직 기록이 없습니다.</p> : (
+                <div class="table-wrap"><table class="list kpi-table">
+                  <thead><tr><th>공간</th><th class="num">조회</th><th class="num">방문자</th><th class="num">찜</th><th class="num">문의</th><th class="num">예약 요청</th><th class="num">예약 전환</th></tr></thead>
+                  <tbody>{pk.spaces.map((x) => <tr><td><a href={`/spaces/${x.slug}`} target="_blank">{x.slug}</a><span class="kbar"><i style={`width:${(share(x.pv, pk!.spaces[0].pv || 1) * 100).toFixed(1)}%`}></i></span></td><td class="num">{fmtNum(x.pv)}</td><td class="num">{fmtNum(x.visitors)}</td><td class="num">{fmtNum(x.wishes)}</td><td class="num">{fmtNum(x.inquiries)}</td><td class="num">{fmtNum(x.bookings)}</td><td class="num">{x.visitors ? fmtPct(x.bookings / x.visitors, 1) : '—'}</td></tr>)}</tbody>
+                </table></div>
+              )}
+            </div>
+            <div class="panel">
+              <h2 class="h3">회원 구성</h2>
+              <table class="list kpi-table">
+                <thead><tr><th>등급</th><th class="num">회원 수</th><th class="num">비중</th></tr></thead>
+                <tbody>{[['seed', '🌰 씨앗'], ['sprout', '🌱 새싹'], ['leaf', '🍃 잎새'], ['tree', '🌳 나무'], ['forest', '🌲 숲'], ['moon', '🌕 달문']].map(([k, label]) => { const n = Number((pk!.grades as any)[k] || 0); return <tr><td>{label}<span class="kbar"><i style={`width:${(share(n, pk!.totalMembers) * 100).toFixed(1)}%`}></i></span></td><td class="num">{fmtNum(n)}</td><td class="num">{fmtPct(share(n, pk!.totalMembers), 0)}</td></tr>; })}</tbody>
+              </table>
+              {pk.signupLangs.length > 0 && <p class="small muted" style="margin:10px 0 0">기간 내 가입 언어: {pk.signupLangs.map((x: any) => `${langName(x.lang)} ${x.n}`).join(' · ')}</p>}
+              {pk.themes.length > 0 && <p class="small muted" style="margin:6px 0 0">테마 페이지 조회: {pk.themes.map((x: any) => `${({ rest: '휴식', healing: '힐링', meditation: '명상', refresh: '리프레시' } as any)[x.theme] || x.theme} ${x.pv}`).join(' · ')}</p>}
+            </div>
+          </div>
+        </>
+      )}
 
       <div class="kpi-grid">
         <div class="panel">

@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "find": "Tìm không gian",
+    "themes": "Chủ đề",
+    "community": "Cộng đồng",
+    "ranking": "Xếp hạng",
+    "login": "Đăng nhập",
+    "signup": "Đăng ký",
+    "my": "Trang của tôi",
+    "logout": "Đăng xuất",
+    "glossary": "Từ điển nghỉ ngơi"
+  },
+  "themes": {
+    "rest": {
+      "name": "Nghỉ ngơi",
+      "desc": "Khoảng thời gian không cần làm gì cả. Chợp mắt, hay một hai giờ yên tĩnh."
+    },
+    "healing": {
+      "name": "Chữa lành",
+      "desc": "Thời gian thả lỏng thân và tâm. Trà, hơi ấm, thiên nhiên, một ngày chậm rãi."
+    },
+    "meditation": {
+      "name": "Thiền",
+      "desc": "Thời gian điều hòa hơi thở và buông suy nghĩ. Thiền có hướng dẫn, chuông xoay, sự tĩnh lặng."
+    },
+    "refresh": {
+      "name": "Nạp năng lượng",
+      "desc": "Nạp lại sức trước khi đi tiếp. Trước chuyến bay, giữa các kế hoạch, giữa hai việc."
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Không gian nghỉ theo giờ",
+      "short": "REST",
+      "desc": "Thuê vài giờ để nghỉ. Mọi gói kết thúc trước nửa đêm."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "Nghỉ một đêm tại cơ sở đã đăng ký kinh doanh lưu trú."
+    }
+  },
+  "home": {
+    "kicker": "NGHỈ NGƠI · CHỮA LÀNH · THIỀN · NẠP NĂNG LƯỢNG",
+    "platformTitle": "Những không gian để nghỉ, ở cùng một nơi",
+    "platformSub": "RESTEL là nền tảng tập hợp những nơi bạn đến để nghỉ, từ không gian thuê vài giờ đến RESTEL STAY nghỉ một đêm. Hãy tìm theo chủ đề và khu vực.",
+    "findCta": "Tìm không gian",
+    "themeTitle": "Bốn kiểu nghỉ ngơi",
+    "themeSub": "Chọn kiểu nghỉ bạn cần hôm nay.",
+    "telTitle": "Hotel, Motel, Hostel và Restel",
+    "telBody": "“-tel” không phải tên một tòa nhà mà là tên của một cách dừng chân. Restel không phải nơi để ngủ lại, cũng không phải nơi để tụ họp, mà là “nơi đến để nghỉ”. Nó nằm giữa thuê không gian và lưu trú, và chỉ tập trung vào việc nghỉ ngơi.",
+    "telItems": [
+      {
+        "name": "Hotel",
+        "body": "Dừng chân với dịch vụ và sự trang trọng"
+      },
+      {
+        "name": "Motel",
+        "body": "Dừng chân trên đường di chuyển"
+      },
+      {
+        "name": "Hostel",
+        "body": "Dừng chân cùng những người lữ hành"
+      },
+      {
+        "name": "Restel",
+        "body": "Không gian bạn tìm đến để nghỉ"
+      }
+    ],
+    "communityTitle": "Những người chia sẻ cách nghỉ ngơi",
+    "communityBody": "Thành viên chia sẻ cách nghỉ, những nơi yên tĩnh đã đến và các câu hỏi. Đăng bài và điểm danh sẽ nhận Rest Points để lên hạng và nhận huy hiệu.",
+    "communityCta": "Vào cộng đồng",
+    "rankingCta": "Xếp hạng tuần này",
+    "joinCta": "Đăng ký và nhận 100 Rest Points",
+    "hostTitle": "Bạn đang vận hành một không gian để nghỉ?",
+    "hostBody": "Phòng thiền, nơi lưu trú chữa lành, lounge yên tĩnh hay không gian trống vào một số khung giờ. Đăng lên RESTEL để được giới thiệu bằng 12 ngôn ngữ và quản lý yêu cầu, câu hỏi tại trung tâm chủ nhà.",
+    "telKicker": "THE FOURTH -TEL"
+  },
+  "find": {
+    "title": "Tìm không gian",
+    "lead": "Tìm không gian để nghỉ ngơi, chữa lành, thiền và nạp năng lượng theo chủ đề, khu vực và loại hình.",
+    "all": "Tất cả",
+    "kind": "Loại hình",
+    "theme": "Chủ đề",
+    "region": "Khu vực",
+    "count": "{n} không gian",
+    "reset": "Xóa bộ lọc",
+    "empty": "Chưa có không gian phù hợp với điều kiện này.",
+    "emptyCta": "Nếu bạn vận hành một không gian nghỉ ngơi ở khu vực này, hãy đăng ký tham gia.",
+    "new": "Mới",
+    "reviews": "{n} đánh giá",
+    "wishes": "{n} lượt lưu"
+  }
+}

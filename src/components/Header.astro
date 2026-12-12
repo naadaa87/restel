@@ -1,22 +1,31 @@
 ---
 import type { Locale } from '@/config/site';
 import { getDict, localizePath, localeList, stripLang } from '@/i18n';
+import { getPlatform } from '@/lib/platform';
 
 interface Props { lang: Locale; path: string; locales?: Locale[]; fallback?: string }
 const { lang, path, locales: only, fallback } = Astro.props;
 // 이 페이지가 없는 언어를 고르면 fallback 경로(예: 저널 목록)로 보낸다
 const hrefFor = (code: Locale) => (!only || only.includes(code) ? localizePath(path, code) : localizePath(fallback || '/', code));
 const t = getDict(lang);
+const pf = getPlatform(lang);
 const L = (p: string) => localizePath(p, lang);
+// 상단 메뉴(플랫폼 중심). 세션·K-REST·FAQ 등은 모바일 메뉴와 하단에 둔다
 const items = [
   { href: '/about', label: t.nav.about },
-  { href: '/spaces', label: t.nav.spaces },
-  { href: '/sessions', label: t.nav.sessions },
-  { href: '/krest', label: t.nav.krest },
+  { href: '/spaces', label: pf.nav.find },
   { href: '/stay', label: t.nav.stay },
   { href: '/journal', label: t.nav.journal },
-  { href: '/faq', label: t.nav.faq },
+  { href: '/community', label: pf.nav.community },
   { href: '/hosts', label: t.nav.hosts },
+];
+const more = [
+  { href: '/sessions', label: t.nav.sessions },
+  { href: '/krest', label: t.nav.krest },
+  { href: '/ranking', label: pf.nav.ranking },
+  { href: '/glossary', label: pf.nav.glossary },
+  { href: '/faq', label: t.nav.faq },
+  { href: '/guide', label: t.nav.guide },
 ];
 const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href + '/'));
 const current = localeList.find((l) => l.code === lang)!;
@@ -37,13 +46,15 @@ const current = localeList.find((l) => l.code === lang)!;
           {localeList.map((l) => <a href={hrefFor(l.code)} hreflang={l.hreflang} lang={l.htmlLang} aria-current={l.code === lang ? 'true' : undefined}><span>{l.native}</span><span class="muted small">{l.code.toUpperCase()}</span></a>)}
         </div>
       </details>
+      <a class="member-link" href={L('/login')} data-member-link data-me={L('/me')} data-track="header-member">{pf.nav.login}</a>
       <a class="btn btn--primary btn--sm" href={L('/book/sinchon')}>{t.nav.book}</a>
       <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mobile-nav">{t.nav.menu}</button>
     </div>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
     {items.map((it) => <a href={L(it.href)}>{it.label}</a>)}
-    <a href={L('/guide')}>{t.nav.guide}</a>
+    {more.map((it) => <a href={L(it.href)}>{it.label}</a>)}
+    <a href={L('/login')} data-member-link data-me={L('/me')} style="font-weight:700">{pf.nav.login} · {pf.nav.signup}</a>
     <a href={L('/book/sinchon')} style="color:var(--coral-dark);font-weight:700">{t.nav.book}</a>
     <a href={L('/my')}>{t.nav.myRequest}</a>
     <a href="/host/login">{t.nav.hostLogin}</a>
@@ -52,6 +63,8 @@ const current = localeList.find((l) => l.code === lang)!;
 <script is:inline>
   (function () {
     var btn = document.getElementById('menu-btn'); var nav = document.getElementById('mobile-nav');
+    // 로그인 상태 표시: 표시용 쿠키(restel_mn)에 닉네임이 있으면 '로그인' 대신 닉네임 → 마이 페이지
+    try { var mm = document.cookie.match(/(?:^|;\s*)restel_mn=([^;]*)/); if (mm && mm[1]) { var nick = decodeURIComponent(mm[1]); document.querySelectorAll('[data-member-link]').forEach(function (a) { a.textContent = '🌿 ' + (nick.length > 10 ? nick.slice(0, 10) + '…' : nick); a.setAttribute('href', a.getAttribute('data-me')); a.classList.add('is-in'); }); } } catch (e) {}
     if (btn && nav) btn.addEventListener('click', function () { var open = nav.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); });
     document.addEventListener('click', function (e) { document.querySelectorAll('details.lang[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
     // 메뉴 글자가 긴 언어(러시아어·독일어 등)는 넓은 화면에서도 한 줄에 다 들어가지 않을 수 있어, 넘치면 메뉴 버튼으로 접는다

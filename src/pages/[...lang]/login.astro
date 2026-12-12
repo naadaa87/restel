@@ -1,0 +1,57 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import OAuthButtons from '@/components/member/OAuthButtons.astro';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember, getMemberByEmail, loginCookies, touchLogin } from '@/lib/members';
+import { verifyPassword, sameOrigin } from '@/lib/auth';
+import { oauthEnabled } from '@/lib/oauth';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const env = (Astro.locals as any).runtime?.env || {};
+const { d, me } = await currentMember(Astro);
+const nextRaw = Astro.url.searchParams.get('next') || '';
+const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '';
+if (me) return Astro.redirect(next || L('/me'), 302);
+const errKey = Astro.url.searchParams.get('err') || '';
+let err = errKey ? (p.auth.errors as any)[errKey] || p.auth.errors.generic : '';
+const msg = Astro.url.searchParams.get('msg') === 'reset' ? p.auth.resetDone : Astro.url.searchParams.get('msg') === 'left' ? p.me.left : '';
+let email = '';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  email = String(fd.get('email') || '').trim().toLowerCase();
+  const pw = String(fd.get('password') || '');
+  if (!d) err = p.auth.errors.db;
+  else if (!sameOrigin(Astro.request)) err = p.auth.errors.generic;
+  else {
+    const m = await getMemberByEmail(d, email);
+    if (!m || !m.password_hash || !(await verifyPassword(pw, m.password_hash))) err = p.auth.errors.invalid;
+    else if (m.status !== 'active') err = p.auth.errors.suspended;
+    else { await touchLogin(d, m.id); await loginCookies(Astro, m); return Astro.redirect(next || L('/me'), 303); }
+  }
+}
+---
+<Base lang={lang} path="/login" title={p.auth.loginTitle} description={p.auth.loginLead} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="auth-box">
+      <h1 class="h2">{p.auth.loginTitle}</h1>
+      <p class="muted" style="margin:6px 0 20px">{p.auth.loginLead}</p>
+      {msg && <div class="alert alert--ok">{msg}</div>}
+      {err && <div class="alert alert--error">{err}</div>}
+      <OAuthButtons lang={lang} next={next} enabled={oauthEnabled(env)} />
+      <form method="post" class="form">
+        <div class="field"><label for="email">{p.auth.email}</label><input id="email" type="email" name="email" value={email} required autocomplete="username" /></div>
+        <div class="field"><label for="password">{p.auth.password}</label><input id="password" type="password" name="password" required autocomplete="current-password" /></div>
+        <button class="btn btn--primary btn--block" type="submit">{p.auth.loginBtn}</button>
+      </form>
+      <p class="small" style="margin-top:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>{p.auth.noAccount} <a class="link" href={L('/signup') + (next ? '?next=' + encodeURIComponent(next) : '')}>{p.auth.signupTitle}</a></span>
+        <a class="link" href={L('/password')}>{p.auth.forgot}</a>
+      </p>
+    </div>
+  </section>
+</Base>

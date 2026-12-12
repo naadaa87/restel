@@ -1,0 +1,56 @@
+---
+// 글쓰기 · 수정 (?id=)
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember } from '@/lib/members';
+import { BOARDS, isBoard, createPost, updatePost, getPost, LIMITS } from '@/lib/community';
+import { sameOrigin } from '@/lib/auth';
+
+const lang = langParam(Astro.params.lang);
+const board = String(Astro.params.board || '');
+if (!lang || !isBoard(board)) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+const self = L(`/community/${board}/write`) + Astro.url.search;
+if (!d || !me) return Astro.redirect(L('/login') + '?next=' + encodeURIComponent(self), 302);
+const editId = Number(Astro.url.searchParams.get('id')) || 0;
+const existing = editId ? await getPost(d, editId) : null;
+if (editId && (!existing || existing.member_id !== me.id || existing.status !== 'visible')) return new Response(null, { status: 404 });
+const writable = BOARDS.filter((b) => !b.adminOnly);
+let err = '';
+const v = { board: existing?.board || (writable.some((b) => b.key === board) ? board : 'talk'), title: existing?.title || '', body: existing?.body || '' };
+if (BOARDS.find((b) => b.key === board)?.adminOnly && !existing) err = p.community.adminOnly;
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  v.board = String(fd.get('board') || v.board); v.title = String(fd.get('title') || '').trim(); v.body = String(fd.get('body') || '').trim();
+  if (!sameOrigin(Astro.request) || fd.get('website')) err = p.auth.errors.generic;
+  else if (!writable.some((b) => b.key === v.board)) err = p.community.adminOnly;
+  else if (v.title.length < 2 || v.body.length < 10) err = p.community.tooShort;
+  else if (existing) { await updatePost(d, existing.id, v); return Astro.redirect(L(`/community/post/${existing.id}`), 303); }
+  else {
+    const r = await createPost(d, me.id, { ...v, lang });
+    if (r.limited) err = p.community.limit;
+    else return Astro.redirect(L(`/community/post/${r.id}`) + '?ok=posted', 303);
+  }
+}
+---
+<Base lang={lang} path={`/community/${board}/write`} title={existing ? p.community.edit : p.community.write} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="narrow narrow--wide">
+      <nav class="crumbs"><a href={L('/community')}>{p.community.title}</a><span>›</span><a href={L(`/community/${board}`)}>{(p.community.boards as any)[board].name}</a></nav>
+      <h1 class="h2">{existing ? p.community.edit : p.community.write}</h1>
+      {err && <div class="alert alert--error">{err}</div>}
+      <form method="post" class="form" style="margin-top:16px">
+        <div class="field"><label for="board">{p.community.board}</label><select id="board" name="board">{writable.map((b) => <option value={b.key} selected={v.board === b.key}>{b.icon} {(p.community.boards as any)[b.key].name}</option>)}</select></div>
+        <div class="field"><label for="title">{p.community.titleLabel}</label><input id="title" name="title" value={v.title} required minlength="2" maxlength={LIMITS.title} placeholder={p.community.titlePh} /></div>
+        <div class="field"><label for="body">{p.community.bodyLabel}</label><textarea id="body" name="body" rows="12" required minlength="10" maxlength={LIMITS.body} placeholder={p.community.bodyPh}>{v.body}</textarea></div>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" />
+        <div style="display:flex;gap:10px"><button class="btn btn--primary" type="submit">{p.community.submit}</button><a class="btn btn--ghost" href={existing ? L(`/community/post/${existing.id}`) : L(`/community/${board}`)}>{p.community.cancel}</a></div>
+      </form>
+      <div class="callout small" style="margin-top:20px"><b>{p.community.guideTitle}</b><ul style="margin:6px 0 0;padding-left:18px">{p.community.guide.map((x: string) => <li>{x}</li>)}</ul></div>
+    </div>
+  </section>
+</Base>

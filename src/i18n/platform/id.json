@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "find": "Cari ruang",
+    "themes": "Tema",
+    "community": "Komunitas",
+    "ranking": "Peringkat",
+    "login": "Masuk",
+    "signup": "Daftar",
+    "my": "Halaman saya",
+    "logout": "Keluar",
+    "glossary": "Kamus istirahat"
+  },
+  "themes": {
+    "rest": {
+      "name": "Istirahat",
+      "desc": "Waktu tanpa harus melakukan apa pun. Tidur siang, atau satu-dua jam yang tenang."
+    },
+    "healing": {
+      "name": "Healing",
+      "desc": "Waktu melepas tegang. Teh, kehangatan, alam, hari yang pelan."
+    },
+    "meditation": {
+      "name": "Meditasi",
+      "desc": "Waktu menata napas dan meletakkan pikiran. Meditasi terpandu, singing bowl, hening."
+    },
+    "refresh": {
+      "name": "Refresh",
+      "desc": "Isi ulang tenaga sebelum bergerak lagi. Sebelum terbang, di sela rencana, di antara pekerjaan."
+    }
+  },
+  "kinds": {
+    "rest": {
+      "name": "Ruang istirahat per jam",
+      "short": "REST",
+      "desc": "Sewa beberapa jam untuk beristirahat. Setiap sesi berakhir sebelum tengah malam."
+    },
+    "stay": {
+      "name": "RESTEL STAY",
+      "short": "STAY",
+      "desc": "Istirahat semalam di fasilitas yang terdaftar sebagai usaha penginapan."
+    }
+  },
+  "home": {
+    "kicker": "ISTIRAHAT · HEALING · MEDITASI · REFRESH",
+    "platformTitle": "Ruang untuk beristirahat, di satu tempat",
+    "platformSub": "RESTEL adalah platform yang mengumpulkan tempat yang Anda datangi untuk beristirahat, dari ruang sewa beberapa jam hingga RESTEL STAY untuk semalam. Telusuri menurut tema dan wilayah.",
+    "findCta": "Cari ruang",
+    "themeTitle": "Empat cara beristirahat",
+    "themeSub": "Pilih istirahat yang Anda butuhkan hari ini.",
+    "telTitle": "Hotel, motel, hostel, dan Restel",
+    "telBody": "“-tel” bukan nama bangunan, melainkan nama sebuah cara singgah. Restel bukan tempat untuk bermalam dan bukan tempat untuk berkumpul, melainkan “tempat yang didatangi untuk beristirahat”. Letaknya di antara sewa ruang dan stay, dan dibuat hanya untuk istirahat.",
+    "telItems": [
+      {
+        "name": "Hotel",
+        "body": "Singgah dengan layanan dan tata cara"
+      },
+      {
+        "name": "Motel",
+        "body": "Singgah di tengah perjalanan"
+      },
+      {
+        "name": "Hostel",
+        "body": "Singgah bersama sesama pelancong"
+      },
+      {
+        "name": "Restel",
+        "body": "Ruang yang didatangi untuk beristirahat"
+      }
+    ],
+    "communityTitle": "Orang-orang yang berbagi cara beristirahat",
+    "communityBody": "Anggota berbagi cara beristirahat, tempat tenang yang pernah dikunjungi, dan pertanyaan. Menulis dan check-in memberi Rest Points untuk naik tingkat dan mendapat lencana.",
+    "communityCta": "Buka komunitas",
+    "rankingCta": "Peringkat minggu ini",
+    "joinCta": "Daftar dan dapatkan 100 Rest Points",
+    "hostTitle": "Anda mengelola ruang untuk beristirahat?",
+    "hostBody": "Ruang meditasi, healing stay, lounge yang tenang, atau ruang yang kosong di jam tertentu. Daftarkan di RESTEL agar diperkenalkan dalam 12 bahasa dan kelola permintaan serta pertanyaan di pusat host.",
+    "telKicker": "THE FOURTH -TEL"
+  },
+  "find": {
+    "title": "Cari ruang",
+    "lead": "Telusuri ruang untuk istirahat, healing, meditasi, dan refresh menurut tema, wilayah, dan jenis.",
+    "all": "Semua",
+    "kind": "Jenis",
+    "theme": "Tema",
+    "region": "Wilayah",
+    "count": "{n} ruang",
+    "reset": "Hapus filter",
+    "empty": "Belum ada ruang yang cocok dengan filter ini.",
+    "emptyCta": "Jika Anda mengelola ruang istirahat di area ini, ajukan pendaftaran.",
+    "new": "Baru",
+    "reviews": "{n} ulasan",
+    "wishes": "{n} disimpan"
+  }
+}

@@ -2,7 +2,12 @@
 export const prerender = false;
 import View from '@/views/SpacesView.astro';
 import { getAllSpaces } from '@/lib/spaces';
+import { db } from '@/lib/db';
+import { ratingMap } from '@/lib/members';
 const lang = 'ko' as const;
 const spaces = await getAllSpaces(Astro.locals, lang);
+const d = await db(Astro.locals);
+const ratings = d ? await ratingMap(d).catch(() => ({})) : {};
+const q = Astro.url.searchParams;
 ---
-<View lang={lang} spaces={spaces} />
+<View lang={lang} spaces={spaces} ratings={ratings} filter={{ kind: q.get('kind') || '', theme: q.get('theme') || '', region: q.get('region') || '' }} />

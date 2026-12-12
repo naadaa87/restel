@@ -1,0 +1,61 @@
+---
+// 테마 랜딩: 휴식 · 힐링 · 명상 · 리프레시
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import SpaceCard from '@/components/SpaceCard.astro';
+import JournalStrip from '@/components/JournalStrip.astro';
+import { site } from '@/config/site';
+import { getDict, localizePath } from '@/i18n';
+import { getPlatform, langParam, isTheme, THEMES, THEME_ICON, FULL_LANGS } from '@/lib/platform';
+import { getAllSpaces } from '@/lib/spaces';
+
+const lang = langParam(Astro.params.lang);
+const theme = String(Astro.params.theme || '');
+if (!lang || !isTheme(theme)) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const t = getDict(lang);
+const L = (x: string) => localizePath(x, lang);
+const th = (p.themes as any)[theme];
+const spaces = (await getAllSpaces(Astro.locals, lang)).filter((s) => s.themes.includes(theme));
+const path = `/theme/${theme}`;
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: th.faq.map((q: any) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } })) };
+const listLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: th.name, itemListElement: spaces.slice(0, 30).map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: site.url + L(`/spaces/${s.slug}`), name: s.name })) };
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: t.nav.home, item: site.url + L('/') },
+  { '@type': 'ListItem', position: 2, name: p.find.title, item: site.url + L('/spaces') },
+  { '@type': 'ListItem', position: 3, name: th.name, item: site.url + L(path) },
+] };
+const journal: Record<string, string[]> = {
+  rest: ['how-to-rest-in-60-minutes', 'where-to-rest-in-seoul', 'what-is-rest-space-rental'],
+  healing: ['korean-way-to-rest', 'the-fourth-tel', 'where-to-rest-in-seoul'],
+  meditation: ['korean-way-to-rest', 'how-to-rest-in-60-minutes', 'the-fourth-tel'],
+  refresh: ['before-late-flight-seoul', 'jet-lag-first-day-seoul', 'sinchon-hongdae-ewha-rest'],
+};
+const full = FULL_LANGS.includes(lang);
+---
+<Base lang={lang} path={path} title={th.name} fullTitle={th.seoTitle} description={th.seoDesc} keywords={(th.keywords || []).join(', ')} jsonLd={[faqLd, listLd, crumbs]} hreflangs={FULL_LANGS} noindex={!full}>
+  <section class="section section--tight">
+    <div class="container">
+      <nav class="crumbs"><a href={L('/spaces')}>{p.find.title}</a><span>›</span><span>{th.name}</span></nav>
+      <span class="kicker">{p.home.kicker}</span>
+      <h1 class="h1" style="font-size:clamp(32px,5vw,52px)">{THEME_ICON[theme]} {th.name}</h1>
+      <p class="lead" style="margin:14px 0 8px;max-width:760px">{th.desc}</p>
+      <p style="color:var(--ink-2);max-width:760px">{th.long}</p>
+      <div class="chips" style="margin-top:18px">{THEMES.map((k) => <a class={`chip ${k === theme ? 'is-on' : ''}`} href={L(`/theme/${k}`)}>{THEME_ICON[k]} {(p.themes as any)[k].name}</a>)}</div>
+    </div>
+  </section>
+  <section class="section section--tight">
+    <div class="container">
+      <div class="grid grid--3" style="margin-bottom:36px">{th.points.map((x: string, i: number) => <div class="card card--paper"><span class="card__num">{i + 1}</span><p style="margin:0">{x}</p></div>)}</div>
+      {spaces.length > 0 ? <div class="grid grid--3">{spaces.map((s) => <SpaceCard lang={lang} space={s} />)}</div> : <div class="card card--paper center" style="padding:32px"><p style="margin:0 0 6px">{p.find.empty}</p><p class="muted small" style="margin:0 0 14px">{p.find.emptyCta}</p><a class="btn btn--sage btn--sm" href={L('/hosts')}>{t.nav.hosts}</a></div>}
+      <div class="center" style="margin-top:26px"><a class="btn btn--ghost" href={L('/spaces') + `?theme=${theme}`}>{p.find.title} →</a></div>
+    </div>
+  </section>
+  <section class="section section--paper">
+    <div class="narrow">
+      <h2 class="h2 center">{t.home.faqTitle}</h2>
+      <div class="faq" style="margin-top:20px">{th.faq.map((q: any) => <details open><summary>{q.q}</summary><div class="faq__a">{q.a}</div></details>)}</div>
+    </div>
+  </section>
+  <JournalStrip lang={lang} slugs={journal[theme]} title={t.journal.relatedTitle} />
+</Base>

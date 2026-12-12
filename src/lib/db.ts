@@ -17,6 +17,8 @@ export type SpaceRow = {
   admin_note: string; created_at: string; updated_at: string; host_name?: string; host_email?: string;
   // 2차
   blocked_json: string; entry_json: string; compliance_json: string; buffer_min: number;
+  // 3차(플랫폼): 유형(rest 시간 단위 휴식 / stay 숙박업 등록 스테이), 테마(쉼표로 구분), 시·도 코드, 숙박업 신고 정보
+  kind: string; themes: string; sido: string; lodging_json: string;
 };
 export type BookingStatus = 'requested' | 'confirmed' | 'completed' | 'noshow' | 'declined' | 'cancelled';
 export type PaymentStatus = 'unpaid' | 'awaiting' | 'paid' | 'refunded';
@@ -29,7 +31,7 @@ export type BookingRow = {
   refund_amount: number; payment_note: string; entry_sent_at: string | null; host_memo: string; settlement_id: number | null; last_sender: string;
 };
 export type MessageRow = { id: number; booking_id: number; sender: 'customer' | 'host' | 'admin'; body: string; created_at: string };
-export type InquiryRow = { id: number; kind: string; name: string; email: string; phone: string; topic: string; message: string; status: 'new' | 'replied' | 'closed'; reply: string; created_at: string; host_id: number | null; replied_at: string | null };
+export type InquiryRow = { id: number; kind: string; name: string; email: string; phone: string; topic: string; message: string; status: 'new' | 'replied' | 'closed'; reply: string; created_at: string; host_id: number | null; replied_at: string | null; space_slug: string; member_id: number | null };
 export type NoticeRow = { id: number; title: string; body: string; audience: 'host' | 'all'; pinned: number; created_at: string; updated_at: string };
 export type SettlementRow = { id: number; host_id: number; period: string; gross: number; commission_rate: number; commission: number; net: number; booking_count: number; booking_ids_json: string; status: 'issued' | 'paid'; note: string; created_at: string; paid_at: string | null; host_name?: string; host_email?: string };
 
@@ -50,7 +52,8 @@ CREATE TABLE IF NOT EXISTS spaces (
   photos_json TEXT NOT NULL DEFAULT '[]', sessions_json TEXT NOT NULL DEFAULT '[]', hours_json TEXT NOT NULL DEFAULT '{}',
   capacity_base INTEGER NOT NULL DEFAULT 2, capacity_max INTEGER NOT NULL DEFAULT 4, area TEXT NOT NULL DEFAULT '',
   admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  blocked_json TEXT NOT NULL DEFAULT '{}', entry_json TEXT NOT NULL DEFAULT '{}', compliance_json TEXT NOT NULL DEFAULT '{}', buffer_min INTEGER NOT NULL DEFAULT 60
+  blocked_json TEXT NOT NULL DEFAULT '{}', entry_json TEXT NOT NULL DEFAULT '{}', compliance_json TEXT NOT NULL DEFAULT '{}', buffer_min INTEGER NOT NULL DEFAULT 60,
+  kind TEXT NOT NULL DEFAULT 'rest', themes TEXT NOT NULL DEFAULT '', sido TEXT NOT NULL DEFAULT '', lodging_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_spaces_status ON spaces(status);
 CREATE TABLE IF NOT EXISTS bookings (
@@ -91,6 +94,45 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '',
   detail TEXT NOT NULL DEFAULT '', at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, password_hash TEXT NOT NULL DEFAULT '',
+  nickname TEXT UNIQUE NOT NULL, avatar TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'ko', country TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active', points INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, best_streak INTEGER NOT NULL DEFAULT 0, last_checkin TEXT NOT NULL DEFAULT '',
+  marketing INTEGER NOT NULL DEFAULT 0, agreed_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, last_login_at TEXT,
+  reset_token TEXT NOT NULL DEFAULT '', reset_expires INTEGER NOT NULL DEFAULT 0, admin_note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS member_identities (
+  provider TEXT NOT NULL, uid TEXT NOT NULL, member_id INTEGER NOT NULL, email TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, PRIMARY KEY (provider, uid)
+);
+CREATE INDEX IF NOT EXISTS idx_mi_member ON member_identities(member_id);
+CREATE TABLE IF NOT EXISTS point_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, member_id INTEGER NOT NULL, reason TEXT NOT NULL, points INTEGER NOT NULL, ref TEXT NOT NULL DEFAULT '', day TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pl_member ON point_logs(member_id, id);
+CREATE INDEX IF NOT EXISTS idx_pl_day ON point_logs(day);
+CREATE TABLE IF NOT EXISTS member_badges (member_id INTEGER NOT NULL, badge TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (member_id, badge));
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, board TEXT NOT NULL, member_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'ko',
+  status TEXT NOT NULL DEFAULT 'visible', pinned INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0, comments INTEGER NOT NULL DEFAULT 0,
+  space_slug TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, status, id);
+CREATE INDEX IF NOT EXISTS idx_posts_member ON posts(member_id);
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, member_id INTEGER NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'visible', created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, id);
+CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER NOT NULL, member_id INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (post_id, member_id));
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, target_type TEXT NOT NULL, target_id INTEGER NOT NULL, member_id INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wishlists (member_id INTEGER NOT NULL, space_slug TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (member_id, space_slug));
+CREATE INDEX IF NOT EXISTS idx_wish_space ON wishlists(space_slug);
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, space_slug TEXT NOT NULL, member_id INTEGER NOT NULL, rating INTEGER NOT NULL DEFAULT 5, body TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'ko',
+  status TEXT NOT NULL DEFAULT 'visible', created_at TEXT NOT NULL, UNIQUE (space_slug, member_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_space ON reviews(space_slug, status);
 CREATE TABLE IF NOT EXISTS analytics_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, dow INTEGER NOT NULL,
@@ -139,6 +181,15 @@ const MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: 'bookings', column: 'last_sender', ddl: "TEXT NOT NULL DEFAULT ''" },
   { table: 'inquiries', column: 'host_id', ddl: 'INTEGER' },
   { table: 'inquiries', column: 'replied_at', ddl: 'TEXT' },
+  // 3차(플랫폼)
+  { table: 'spaces', column: 'kind', ddl: "TEXT NOT NULL DEFAULT 'rest'" },
+  { table: 'spaces', column: 'themes', ddl: "TEXT NOT NULL DEFAULT ''" },
+  { table: 'spaces', column: 'sido', ddl: "TEXT NOT NULL DEFAULT ''" },
+  { table: 'spaces', column: 'lodging_json', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+  { table: 'hosts', column: 'listing_kind', ddl: "TEXT NOT NULL DEFAULT 'rest'" },
+  { table: 'bookings', column: 'member_id', ddl: 'INTEGER' },
+  { table: 'inquiries', column: 'space_slug', ddl: "TEXT NOT NULL DEFAULT ''" },
+  { table: 'inquiries', column: 'member_id', ddl: 'INTEGER' },
 ];
 
 let schemaDone = false;
@@ -237,14 +288,14 @@ export async function slugExists(d: D1Database, slug: string, exceptId?: number)
 }
 export async function createSpace(d: D1Database, hostId: number, data: Partial<SpaceRow>) {
   const now = nowIso();
-  const r = await d.prepare(`INSERT INTO spaces (host_id, slug, status, region, address, lat, lng, name_json, tagline_json, desc_json, features_json, rules_json, directions_json, photos_json, sessions_json, hours_json, capacity_base, capacity_max, area, created_at, updated_at, blocked_json, entry_json, compliance_json, buffer_min)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .bind(hostId, data.slug, 'draft', data.region ?? '', data.address ?? '', data.lat ?? null, data.lng ?? null, data.name_json ?? '{}', data.tagline_json ?? '{}', data.desc_json ?? '{}', data.features_json ?? '[]', data.rules_json ?? '{}', data.directions_json ?? '{}', data.photos_json ?? '[]', data.sessions_json ?? '[]', data.hours_json ?? '{}', data.capacity_base ?? 2, data.capacity_max ?? 4, data.area ?? '', now, now, data.blocked_json ?? '{}', data.entry_json ?? '{}', data.compliance_json ?? '{}', data.buffer_min ?? 60).run();
+  const r = await d.prepare(`INSERT INTO spaces (host_id, slug, status, region, address, lat, lng, name_json, tagline_json, desc_json, features_json, rules_json, directions_json, photos_json, sessions_json, hours_json, capacity_base, capacity_max, area, created_at, updated_at, blocked_json, entry_json, compliance_json, buffer_min, kind, themes, sido, lodging_json)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(hostId, data.slug, 'draft', data.region ?? '', data.address ?? '', data.lat ?? null, data.lng ?? null, data.name_json ?? '{}', data.tagline_json ?? '{}', data.desc_json ?? '{}', data.features_json ?? '[]', data.rules_json ?? '{}', data.directions_json ?? '{}', data.photos_json ?? '[]', data.sessions_json ?? '[]', data.hours_json ?? '{}', data.capacity_base ?? 2, data.capacity_max ?? 4, data.area ?? '', now, now, data.blocked_json ?? '{}', data.entry_json ?? '{}', data.compliance_json ?? '{}', data.buffer_min ?? 60, data.kind || 'rest', data.themes ?? '', data.sido ?? '', data.lodging_json ?? '{}').run();
   return r.meta.last_row_id as number;
 }
 export async function updateSpace(d: D1Database, id: number, data: Partial<SpaceRow>) {
-  await d.prepare(`UPDATE spaces SET slug=?, region=?, address=?, lat=?, lng=?, name_json=?, tagline_json=?, desc_json=?, features_json=?, rules_json=?, directions_json=?, sessions_json=?, hours_json=?, capacity_base=?, capacity_max=?, area=?, blocked_json=?, entry_json=?, compliance_json=?, buffer_min=?, updated_at=? WHERE id=?`)
-    .bind(data.slug, data.region ?? '', data.address ?? '', data.lat ?? null, data.lng ?? null, data.name_json ?? '{}', data.tagline_json ?? '{}', data.desc_json ?? '{}', data.features_json ?? '[]', data.rules_json ?? '{}', data.directions_json ?? '{}', data.sessions_json ?? '[]', data.hours_json ?? '{}', data.capacity_base ?? 2, data.capacity_max ?? 4, data.area ?? '', data.blocked_json ?? '{}', data.entry_json ?? '{}', data.compliance_json ?? '{}', data.buffer_min ?? 60, nowIso(), id).run();
+  await d.prepare(`UPDATE spaces SET slug=?, region=?, address=?, lat=?, lng=?, name_json=?, tagline_json=?, desc_json=?, features_json=?, rules_json=?, directions_json=?, sessions_json=?, hours_json=?, capacity_base=?, capacity_max=?, area=?, blocked_json=?, entry_json=?, compliance_json=?, buffer_min=?, kind=?, themes=?, sido=?, lodging_json=?, updated_at=? WHERE id=?`)
+    .bind(data.slug, data.region ?? '', data.address ?? '', data.lat ?? null, data.lng ?? null, data.name_json ?? '{}', data.tagline_json ?? '{}', data.desc_json ?? '{}', data.features_json ?? '[]', data.rules_json ?? '{}', data.directions_json ?? '{}', data.sessions_json ?? '[]', data.hours_json ?? '{}', data.capacity_base ?? 2, data.capacity_max ?? 4, data.area ?? '', data.blocked_json ?? '{}', data.entry_json ?? '{}', data.compliance_json ?? '{}', data.buffer_min ?? 60, data.kind || 'rest', data.themes ?? '', data.sido ?? '', data.lodging_json ?? '{}', nowIso(), id).run();
 }
 export async function updateSpaceStatus(d: D1Database, id: number, status: string, adminNote?: string) {
   if (adminNote !== undefined) await d.prepare('UPDATE spaces SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?').bind(status, adminNote, nowIso(), id).run();
@@ -297,6 +348,13 @@ export async function listAllBookings(d: D1Database, status?: string) {
 }
 export async function updateBookingStatus(d: D1Database, id: number, status: string) {
   await d.prepare('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?').bind(status, nowIso(), id).run();
+  // 이용 완료가 되면 예약한 회원에게 쉼표(포인트)를 준다
+  if (status === 'completed') {
+    try {
+      const b = await d.prepare('SELECT code, member_id FROM bookings WHERE id = ?').bind(id).first<{ code: string; member_id: number | null }>();
+      if (b?.member_id) { const { onBookingCompleted } = await import('./members'); await onBookingCompleted(d, b); }
+    } catch (e) { console.error('booking points', e); }
+  }
 }
 export async function updateBookingPayment(d: D1Database, id: number, p: Partial<Pick<BookingRow, 'payment_status' | 'payment_method' | 'amount_due' | 'paid_amount' | 'paid_at' | 'refund_amount' | 'payment_note'>>) {
   const cur = await getBooking(d, id);
@@ -353,16 +411,23 @@ export async function markSettlementPaid(d: D1Database, id: number, note: string
 }
 
 // ---------- 문의 ----------
-export async function createInquiry(d: D1Database, q: { kind: string; name: string; email: string; phone: string; topic: string; message: string; host_id?: number | null }) {
-  const r = await d.prepare('INSERT INTO inquiries (kind, name, email, phone, topic, message, status, created_at, host_id) VALUES (?,?,?,?,?,?,?,?,?)')
-    .bind(q.kind, q.name, q.email, q.phone, q.topic, q.message, 'new', nowIso(), q.host_id ?? null).run();
+export async function createInquiry(d: D1Database, q: { kind: string; name: string; email: string; phone: string; topic: string; message: string; host_id?: number | null; space_slug?: string; member_id?: number | null }) {
+  const r = await d.prepare('INSERT INTO inquiries (kind, name, email, phone, topic, message, status, created_at, host_id, space_slug, member_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(q.kind, q.name, q.email, q.phone, q.topic, q.message, 'new', nowIso(), q.host_id ?? null, q.space_slug ?? '', q.member_id ?? null).run();
   return r.meta.last_row_id as number;
 }
 export async function listInquiries(d: D1Database) {
   return (await d.prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 500').all<InquiryRow>()).results;
 }
 export async function listInquiriesForHost(d: D1Database, hostId: number) {
-  return (await d.prepare('SELECT * FROM inquiries WHERE host_id = ? ORDER BY created_at DESC LIMIT 200').bind(hostId).all<InquiryRow>()).results;
+  return (await d.prepare("SELECT * FROM inquiries WHERE host_id = ? AND kind = 'host' ORDER BY created_at DESC LIMIT 200").bind(hostId).all<InquiryRow>()).results;
+}
+/** 고객이 공간 페이지에서 호스트에게 보낸 문의 */
+export async function listSpaceInquiriesForHost(d: D1Database, hostId: number) {
+  return (await d.prepare("SELECT * FROM inquiries WHERE host_id = ? AND kind = 'space' ORDER BY created_at DESC LIMIT 300").bind(hostId).all<InquiryRow>()).results;
+}
+export async function listInquiriesForMember(d: D1Database, memberId: number) {
+  return (await d.prepare('SELECT * FROM inquiries WHERE member_id = ? ORDER BY created_at DESC LIMIT 100').bind(memberId).all<InquiryRow>()).results;
 }
 export async function getInquiry(d: D1Database, id: number) {
   return (await d.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first<InquiryRow>()) || null;
@@ -423,7 +488,7 @@ export async function adminStats(d: D1Database) {
     spacesPublished: await q("SELECT COUNT(*) n FROM spaces WHERE status='published'"),
     bookingsRequested: await q("SELECT COUNT(*) n FROM bookings WHERE status='requested'"),
     bookingsConfirmed: await q("SELECT COUNT(*) n FROM bookings WHERE status='confirmed'"),
-    inquiriesNew: await q("SELECT COUNT(*) n FROM inquiries WHERE status='new' AND kind != 'host'"),
+    inquiriesNew: await q("SELECT COUNT(*) n FROM inquiries WHERE status='new' AND kind NOT IN ('host','space')"),
     hostInquiriesNew: await q("SELECT COUNT(*) n FROM inquiries WHERE status='new' AND kind = 'host'"),
     settlementsIssued: await q("SELECT COUNT(*) n FROM settlements WHERE status='issued'"),
     unsettled: await q("SELECT COUNT(*) n FROM bookings WHERE status='completed' AND host_id IS NOT NULL AND settlement_id IS NULL AND paid_amount > 0"),
@@ -436,6 +501,7 @@ export async function hostStats(d: D1Database, hostId: number) {
     requested: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND status='requested'", hostId),
     confirmed: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND status='confirmed'", hostId),
     awaitingPayment: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND status='confirmed' AND payment_status IN ('unpaid','awaiting')", hostId),
+    spaceInquiries: await q("SELECT COUNT(*) n FROM inquiries WHERE host_id = ? AND kind = 'space' AND status = 'new'", hostId),
     unanswered: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND last_sender = 'customer' AND status IN ('requested','confirmed')", hostId),
     monthCompleted: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND status='completed' AND substr(date,1,7) = ?", hostId, month),
     monthGross: await q("SELECT COALESCE(SUM(paid_amount - refund_amount),0) n FROM bookings WHERE host_id = ? AND status='completed' AND substr(date,1,7) = ?", hostId, month),
