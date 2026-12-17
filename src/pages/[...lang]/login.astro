@@ -7,6 +7,7 @@ import { getPlatform, langParam } from '@/lib/platform';
 import { currentMember, getMemberByEmail, loginCookies, touchLogin } from '@/lib/members';
 import { verifyPassword, sameOrigin } from '@/lib/auth';
 import { oauthEnabled } from '@/lib/oauth';
+import { tooMany, hit, clientIp } from '@/lib/db';
 
 const lang = langParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
@@ -27,9 +28,10 @@ if (Astro.request.method === 'POST') {
   const pw = String(fd.get('password') || '');
   if (!d) err = p.auth.errors.db;
   else if (!sameOrigin(Astro.request)) err = p.auth.errors.generic;
+  else if ((await tooMany(d, 'login-ip', clientIp(Astro.request), 20, 900)) || (await tooMany(d, 'login-id', email, 8, 900))) err = (p as any).ux.limit.login;
   else {
     const m = await getMemberByEmail(d, email);
-    if (!m || !m.password_hash || !(await verifyPassword(pw, m.password_hash))) err = p.auth.errors.invalid;
+    if (!m || !m.password_hash || !(await verifyPassword(pw, m.password_hash))) { err = p.auth.errors.invalid; await hit(d, 'login-ip', clientIp(Astro.request)); await hit(d, 'login-id', email); }
     else if (m.status !== 'active') err = p.auth.errors.suspended;
     else { await touchLogin(d, m.id); await loginCookies(Astro, m); return Astro.redirect(next || L('/me'), 303); }
   }

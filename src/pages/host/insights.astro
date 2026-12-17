@@ -1,0 +1,64 @@
+---
+// 성과: 최근 기간의 공간별 조회 · 찜 · 문의 · 예약 · 후기
+export const prerender = false;
+import Portal from '@/layouts/Portal.astro';
+import ColumnChart from '@/components/admin/ColumnChart.astro';
+import { db } from '@/lib/db';
+import { flash, redirectWith } from '@/lib/portal';
+import { hostInsights } from '@/lib/hostTools';
+
+const me = (Astro.locals as any).host;
+const d = await db(Astro.locals);
+if (!d) return redirectWith('/host', undefined, '데이터베이스가 연결되지 않았습니다.');
+const { msg, err } = flash(Astro.url);
+const days = [7, 30, 90].includes(Number(Astro.url.searchParams.get('days'))) ? Number(Astro.url.searchParams.get('days')) : 30;
+const R = await hostInsights(d, me.id, days);
+const T = R.total;
+const points = R.daily.map((x) => ({ label: x.day, short: x.day.slice(5).replace('-', '/'), value: x.pv, display: `${x.pv.toLocaleString('ko-KR')}회` }));
+const tips: string[] = [];
+if (T) {
+  if (T.pv >= 30 && T.inquiries + T.bookings === 0) tips.push('조회는 있는데 문의·예약이 없습니다. 첫 사진과 한 줄 소개, 요금 설명이 분명한지 확인해 보세요.');
+  if (T.replyRate !== null && T.replyRate < 100) tips.push('답변하지 않은 문의가 있습니다. 문의는 24시간 안에 답하면 예약으로 이어질 가능성이 높아집니다.');
+  if (T.completed > 0 && T.reviews === 0) tips.push('이용 완료 건이 있지만 후기가 없습니다. 마무리 안내에서 후기를 부탁해 보세요.');
+  if (R.rows.some((r) => r.status !== 'published')) tips.push('아직 공개되지 않은 공간이 있습니다. 내 공간에서 검토 요청 상태를 확인해 주세요.');
+}
+---
+<Portal title="성과" kind="host" user={me} current="insights" msg={msg} err={err}>
+  <div class="toolbar"><div><h1 style="margin:0">성과</h1><p class="help" style="margin:4px 0 0">{R.from} ~ {R.to} · 공간 페이지 조회는 검색 로봇과 로그인한 운영자·호스트의 방문을 뺀 수치입니다.</p></div>
+    <div class="tabs" style="margin:0">{[7, 30, 90].map((n) => <a href={`/host/insights?days=${n}`} class={n === days ? 'is-active' : ''}>{n}일</a>)}</div></div>
+  {!T ? <div class="panel"><p class="help" style="margin:0">등록한 공간이 없습니다. <a href="/host/spaces/new" style="text-decoration:underline">공간을 등록</a>하면 여기에서 조회·문의·예약 흐름을 볼 수 있습니다.</p></div> : (
+    <>
+      <div class="grid grid--4" style="margin-bottom:18px">
+        <div class="stat"><b>{T.pv.toLocaleString('ko-KR')}</b><span>공간 페이지 조회 · 방문자 {T.visitors.toLocaleString('ko-KR')}명</span></div>
+        <div class="stat"><b>{T.wishes.toLocaleString('ko-KR')}</b><span>찜 (누적)</span></div>
+        <a class="stat" href="/host/inquiries"><b>{T.inquiries}</b><span>고객 문의 · 답변율 {T.replyRate === null ? '—' : T.replyRate + '%'}</span></a>
+        <a class="stat" href="/host/bookings"><b>{T.bookings}</b><span>예약 요청 · 이용 완료 {T.completed}건</span></a>
+      </div>
+      {tips.length > 0 && <div class="callout" style="margin-bottom:18px"><b>살펴볼 점</b><ul style="margin:6px 0 0;padding-left:18px">{tips.map((t) => <li>{t}</li>)}</ul></div>}
+      <div class="panel" style="margin-bottom:18px">
+        <h2 class="h3" style="margin-bottom:10px">일별 공간 페이지 조회</h2>
+        <ColumnChart title="일별 공간 페이지 조회" points={points} height={200} tableHead={['날짜', '조회']} />
+      </div>
+      <div class="panel">
+        <h2 class="h3" style="margin-bottom:10px">공간별</h2>
+        <div style="overflow-x:auto">
+          <table class="list">
+            <thead><tr><th>공간</th><th style="text-align:right">조회</th><th style="text-align:right">방문자</th><th style="text-align:right">찜</th><th style="text-align:right">문의(답변)</th><th style="text-align:right">평균 답변</th><th style="text-align:right">요청</th><th style="text-align:right">확정</th><th style="text-align:right">완료</th><th style="text-align:right">취소·불가</th><th style="text-align:right">후기</th></tr></thead>
+            <tbody>
+              {R.rows.map((r) => (
+                <tr>
+                  <td><a href={`/spaces/${r.slug}`} target="_blank"><strong>{r.name}</strong></a><br /><span class={`status status--${r.status}`}>{r.status === 'published' ? '공개 중' : r.status === 'review' ? '검토 중' : r.status === 'rejected' ? '보완 요청' : r.status === 'hidden' ? '숨김' : '작성 중'}</span></td>
+                  <td style="text-align:right">{r.pv.toLocaleString('ko-KR')}</td><td style="text-align:right">{r.visitors.toLocaleString('ko-KR')}</td><td style="text-align:right">{r.wishes}</td>
+                  <td style="text-align:right">{r.inquiries} ({r.replied})</td><td style="text-align:right">{r.avgReplyHours === null ? '—' : r.avgReplyHours < 1 ? '1시간 이내' : `${r.avgReplyHours}시간`}</td>
+                  <td style="text-align:right">{r.requested}</td><td style="text-align:right">{r.confirmed}</td><td style="text-align:right">{r.completed}</td><td style="text-align:right">{r.cancelled}</td>
+                  <td style="text-align:right">{r.reviews > 0 ? `★ ${r.rating.toFixed(1)} (${r.reviews})` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="help" style="margin:10px 0 0">문의·예약은 선택한 기간에 접수된 건수, 찜과 후기는 누적입니다. 매출과 정산은 <a href="/host/settlement" style="text-decoration:underline">정산</a>에서 확인합니다.</p>
+      </div>
+    </>
+  )}
+</Portal>

@@ -133,6 +133,12 @@ CREATE TABLE IF NOT EXISTS reviews (
   status TEXT NOT NULL DEFAULT 'visible', created_at TEXT NOT NULL, UNIQUE (space_slug, member_id)
 );
 CREATE INDEX IF NOT EXISTS idx_reviews_space ON reviews(space_slug, status);
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, member_id INTEGER NOT NULL, type TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', read_at TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notif_member ON notifications(member_id, read_at, id);
+CREATE TABLE IF NOT EXISTS rate_limits (k TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_rate_limits ON rate_limits(k, ts);
 CREATE TABLE IF NOT EXISTS analytics_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, dow INTEGER NOT NULL,
@@ -190,6 +196,9 @@ const MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: 'bookings', column: 'member_id', ddl: 'INTEGER' },
   { table: 'inquiries', column: 'space_slug', ddl: "TEXT NOT NULL DEFAULT ''" },
   { table: 'inquiries', column: 'member_id', ddl: 'INTEGER' },
+  // 4차(정식 오픈): 후기 호스트 답글
+  { table: 'reviews', column: 'host_reply', ddl: "TEXT NOT NULL DEFAULT ''" },
+  { table: 'reviews', column: 'host_replied_at', ddl: 'TEXT' },
 ];
 
 let schemaDone = false;
@@ -209,6 +218,8 @@ export async function ensureSchema(db: D1Database) {
     for (const m of missing) await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${m.column} ${m.ddl}`).run();
   }
   schemaDone = true;
+  // 공식 공지 글(최초 1회). 실패해도 사이트 동작에는 영향이 없다
+  try { const { seedOfficial } = await import('./seed'); await seedOfficial(db); } catch { /* noop */ }
 }
 
 export async function db(locals: any): Promise<D1Database | null> {
@@ -349,10 +360,14 @@ export async function listAllBookings(d: D1Database, status?: string) {
 export async function updateBookingStatus(d: D1Database, id: number, status: string) {
   await d.prepare('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?').bind(status, nowIso(), id).run();
   // 이용 완료가 되면 예약한 회원에게 쉼표(포인트)를 준다
-  if (status === 'completed') {
+  if (status === 'completed' || status === 'confirmed' || status === 'declined') {
     try {
       const b = await d.prepare('SELECT code, member_id FROM bookings WHERE id = ?').bind(id).first<{ code: string; member_id: number | null }>();
-      if (b?.member_id) { const { onBookingCompleted } = await import('./members'); await onBookingCompleted(d, b); }
+      if (b?.member_id) {
+        if (status === 'completed') { const { onBookingCompleted } = await import('./members'); await onBookingCompleted(d, b); }
+        const { notify } = await import('./notify');
+        await notify(d, b.member_id, 'booking', `${status}:${b.code}`, `/my?code=${b.code}`);
+      }
     } catch (e) { console.error('booking points', e); }
   }
 }
@@ -506,4 +521,29 @@ export async function hostStats(d: D1Database, hostId: number) {
     monthCompleted: await q("SELECT COUNT(*) n FROM bookings WHERE host_id = ? AND status='completed' AND substr(date,1,7) = ?", hostId, month),
     monthGross: await q("SELECT COALESCE(SUM(paid_amount - refund_amount),0) n FROM bookings WHERE host_id = ? AND status='completed' AND substr(date,1,7) = ?", hostId, month),
   };
+}
+
+// ---------- 시도 횟수 제한(로그인·가입·비밀번호 재설정) ----------
+async function rlKey(scope: string, id: string) {
+  // IP·이메일을 그대로 저장하지 않도록 해시로 바꿔 둔다
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`restel-rl:${scope}:${id}`));
+  return scope + ':' + [...new Uint8Array(buf)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export function clientIp(request: Request) {
+  return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+}
+/** windowSec 안에 max번 이상 기록됐으면 true */
+export async function tooMany(d: D1Database, scope: string, id: string, max: number, windowSec: number) {
+  try {
+    const k = await rlKey(scope, id); const now = Math.floor(Date.now() / 1000);
+    const n = (await d.prepare('SELECT COUNT(*) n FROM rate_limits WHERE k = ? AND ts > ?').bind(k, now - windowSec).first<{ n: number }>())?.n || 0;
+    return n >= max;
+  } catch { return false; }
+}
+export async function hit(d: D1Database, scope: string, id: string) {
+  try {
+    const k = await rlKey(scope, id); const now = Math.floor(Date.now() / 1000);
+    await d.prepare('INSERT INTO rate_limits (k, ts) VALUES (?, ?)').bind(k, now).run();
+    if (Math.random() < 0.03) await d.prepare('DELETE FROM rate_limits WHERE ts < ?').bind(now - 86400).run();
+  } catch { /* noop */ }
 }

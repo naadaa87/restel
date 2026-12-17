@@ -630,3 +630,51 @@ code { background: var(--paper-2); padding: 2px 6px; border-radius: 6px; font-si
 }
 @media (max-width: 920px) { .header__actions .member-link { display: none; } }
 @media (max-width: 520px) { .theme-grid { grid-template-columns: 1fr; } .rank-row { grid-template-columns: 34px 34px 1fr auto; padding: 10px 12px; } }
+
+/* ---------- 정식 오픈: 검색 · 알림 · 고객센터 · 최근 본 공간 · 호스트 소개 ---------- */
+.search-form { display: flex; gap: 8px; margin: 14px 0 18px; }
+.search-form input[type="search"] { flex: 1; min-width: 0; padding: 13px 16px; border: 1.5px solid var(--line); border-radius: 999px; font: inherit; background: #fff; }
+.search-form input[type="search"]:focus { outline: none; border-color: var(--coral); box-shadow: 0 0 0 3px var(--coral-soft); }
+.search-form--nav { margin: 4px 0 10px; }
+.search-form--nav input[type="search"] { padding: 10px 14px; font-size: 15px; }
+.search-h { margin: 34px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.icon-link { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; color: var(--ink-2); }
+.icon-link:hover { background: var(--paper); color: var(--coral-dark); }
+.icon-link[hidden] { display: none; }
+.notif-link i { position: absolute; top: 1px; right: -1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--coral-dark); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; line-height: 16px; text-align: center; }
+.notif-link i[hidden] { display: none; }
+.notif-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.notif-list li { border-bottom: 1px solid var(--line); }
+.notif-list a { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; padding: 14px 6px 14px 16px; position: relative; }
+.notif-list a:hover { background: var(--paper); }
+.notif-list small { white-space: nowrap; }
+.notif-list li.is-new a::before { content: ''; position: absolute; left: 2px; top: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--coral-dark); }
+.notif-list li.is-new span { font-weight: 600; }
+.notif-list--compact { margin-top: 8px; }
+.notif-list--compact a { padding: 10px 4px 10px 14px; font-size: 14px; }
+.notif-list--compact li.is-new a::before { top: 17px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.tag--ok { background: #E6F0EE; color: var(--sage); }
+.tag--new { background: var(--coral-soft); color: var(--coral-dark); }
+.member-ref { color: inherit; }
+.member-ref:hover b { color: var(--coral-dark); text-decoration: underline; }
+.review__reply { margin: 10px 0 0 14px; padding: 12px 14px; border-left: 3px solid var(--sage); background: var(--paper); border-radius: 0 12px 12px 0; }
+.review__reply b { color: var(--sage); }
+.review__reply p { margin: 4px 0 0; white-space: pre-wrap; }
+.host-card { background: var(--paper); }
+.help-quick { margin-top: 8px; }
+.help-quick .card { padding: 18px; transition: border-color .15s, transform .15s; }
+.help-quick .card:hover { border-color: var(--coral); transform: translateY(-2px); }
+.recent { margin: 44px 0 0; }
+.recent__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.recent__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.recent__item { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 14px; }
+.recent__item:hover { border-color: var(--coral); }
+.recent__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.recent__item small { color: var(--gray); }
+.glossary--compact dt { margin-top: 12px; }
+.footer__broker { margin: 22px 0 0; max-width: 860px; line-height: 1.6; }
+button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+@media (max-width: 920px) { .header__actions .notif-link { display: none; } }
+@media (max-width: 640px) { .notif-list a { flex-direction: column; gap: 2px; } .help-quick { grid-template-columns: 1fr 1fr; } .search-form .btn { padding-left: 16px; padding-right: 16px; } }
+.checkbox input[type="checkbox"] { flex: 0 0 auto; }

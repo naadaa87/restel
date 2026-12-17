@@ -1,0 +1,67 @@
+---
+// 내 공간에 달린 후기 확인 · 답글 · 운영팀 신고
+export const prerender = false;
+import Portal from '@/layouts/Portal.astro';
+import { db, audit } from '@/lib/db';
+import { flash, redirectWith, str } from '@/lib/portal';
+import { sameOrigin } from '@/lib/auth';
+import { fmtDate } from '@/lib/text';
+import { notify } from '@/lib/notify';
+import { listReviewsForHost, getReviewForHost, replyReview } from '@/lib/hostTools';
+
+const me = (Astro.locals as any).host;
+const d = await db(Astro.locals);
+if (!d) return redirectWith('/host', undefined, '데이터베이스가 연결되지 않았습니다.');
+const { msg, err } = flash(Astro.url);
+if (Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) return redirectWith('/host/reviews', undefined, '잘못된 요청입니다.');
+  const fd = await Astro.request.formData();
+  const rv = await getReviewForHost(d, Number(fd.get('id')), me.id);
+  if (!rv) return redirectWith('/host/reviews', undefined, '후기를 찾을 수 없습니다.');
+  const op = str(fd, 'op');
+  if (op === 'report') {
+    const reason = str(fd, 'reason').slice(0, 300);
+    if (!reason) return redirectWith(`/host/reviews#r${rv.id}`, undefined, '신고 사유를 적어 주세요.');
+    await d.prepare("INSERT INTO reports (member_id, target_type, target_id, reason, status, created_at) VALUES (0, 'review', ?, ?, 'open', ?)").bind(rv.id, `[호스트 ${me.email}] ${reason}`, new Date().toISOString()).run();
+    await audit(d, `host:${me.email}`, 'review.report', String(rv.id));
+    return redirectWith('/host/reviews', '운영팀에 검토를 요청했습니다. 확인 후 조치합니다.');
+  }
+  const reply = str(fd, 'reply').slice(0, 1000);
+  if (op === 'unreply') { await replyReview(d, rv.id, ''); return redirectWith('/host/reviews', '답글을 지웠습니다.'); }
+  if (reply.length < 5) return redirectWith(`/host/reviews#r${rv.id}`, undefined, '답글을 5자 이상 적어 주세요.');
+  const first = !rv.host_reply;
+  await replyReview(d, rv.id, reply);
+  await audit(d, `host:${me.email}`, 'review.reply', String(rv.id));
+  if (first) await notify(d, rv.member_id, 'review_reply', rv.space_slug, `/spaces/${rv.space_slug}#reviews`);
+  return redirectWith('/host/reviews', '답글을 등록했습니다. 공간 페이지의 후기 아래에 표시됩니다.');
+}
+const reviews = await listReviewsForHost(d, me.id);
+const waiting = reviews.filter((r) => !r.host_reply).length;
+const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0;
+const nm = (j: string) => { try { const o = JSON.parse(j || '{}'); return o.ko || o.en || ''; } catch { return ''; } };
+---
+<Portal title="후기" kind="host" user={me} current="reviews" msg={msg} err={err} badges={{ reviews: waiting }}>
+  <div class="toolbar"><div><h1 style="margin:0">후기</h1><p class="help" style="margin:4px 0 0">고객이 공간 페이지에 남긴 후기입니다. 답글은 후기 바로 아래에 공개되고, 작성한 회원에게 알림이 갑니다.</p></div><span class="small muted">{reviews.length > 0 ? `평균 ★ ${avg.toFixed(1)} · ${reviews.length}건 · 답글 대기 ${waiting}건` : ''}</span></div>
+  {reviews.length === 0 ? <div class="panel"><p class="help" style="margin:0">아직 후기가 없습니다. 이용을 마친 고객에게 입장 안내의 마무리 인사에서 후기를 부탁해 보세요. 후기는 로그인한 회원이 공간 페이지에서 작성합니다.</p></div> : reviews.map((r) => (
+    <div class="panel" id={`r${r.id}`} style="margin-bottom:14px">
+      <div class="toolbar" style="margin-bottom:6px">
+        <div><b style="color:var(--coral-dark)">{'★'.repeat(r.rating)}<span style="color:var(--line)">{'★'.repeat(5 - r.rating)}</span></b> <b style="margin-left:6px">{r.avatar} {r.nickname}</b> {r.verified ? <span class="status status--completed" title="레스텔에서 세션 이용이 완료된 회원">이용 확인</span> : null} <span class="small muted">{fmtDate(r.created_at)} · {nm(r.space_name) || r.space_slug} · {r.lang}</span></div>
+        <a class="small" href={`/spaces/${r.space_slug}#reviews`} target="_blank">공간 페이지 ↗</a>
+      </div>
+      <div class="body" style="white-space:pre-wrap">{r.body}</div>
+      {r.host_reply && <div class="msg msg--host" style="margin-top:10px;max-width:100%;white-space:pre-wrap">{r.host_reply}<small>내 답글 · {r.host_replied_at ? fmtDate(r.host_replied_at) : ''}</small></div>}
+      <form method="post" class="form" style="margin-top:12px">
+        <input type="hidden" name="id" value={r.id} />
+        <div class="field"><label>{r.host_reply ? '답글 수정' : '답글'}</label><textarea name="reply" rows="2" maxlength="1000" placeholder="감사 인사와 함께, 아쉬웠다는 점에는 어떻게 고쳤는지 적어 주세요. 고객 연락처나 개인 사정은 적지 않습니다.">{r.host_reply}</textarea></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--primary btn--sm" type="submit">{r.host_reply ? '답글 수정' : '답글 등록'}</button>{r.host_reply && <button class="btn btn--ghost btn--sm" type="submit" name="op" value="unreply" formnovalidate>답글 지우기</button>}</div>
+      </form>
+      <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">사실과 다르거나 문제가 있는 후기인가요? 운영팀에 검토 요청</summary>
+        <form method="post" class="form" style="margin-top:8px"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="op" value="report" />
+          <div class="field"><label>사유</label><input name="reason" maxlength="300" placeholder="예: 이용 기록이 없는 고객, 욕설, 다른 공간과 혼동" required /></div>
+          <button class="btn btn--ghost btn--sm" type="submit" style="justify-self:start">검토 요청</button>
+        </form>
+        <p class="help" style="margin:6px 0 0">호스트가 후기를 직접 지울 수는 없습니다. 운영팀이 기준에 따라 숨김 여부를 정합니다.</p>
+      </details>
+    </div>
+  ))}
+</Portal>

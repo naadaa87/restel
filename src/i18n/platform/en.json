@@ -8,7 +8,9 @@
     "signup": "Sign up",
     "my": "My page",
     "logout": "Log out",
-    "glossary": "Rest glossary"
+    "glossary": "Rest glossary",
+    "search": "Search",
+    "help": "Help"
   },
   "themes": {
     "rest": {
@@ -619,5 +621,239 @@
       "Monthly settlement statements",
       "1:1 support from RESTEL"
     ]
+  },
+  "ux": {
+    "nav": {
+      "search": "Search",
+      "help": "Help",
+      "notifications": "Notifications"
+    },
+    "search": {
+      "title": "Search",
+      "ph": "Search spaces, regions, themes and articles",
+      "btn": "Search",
+      "lead": "Try a space name, a region, or a word like “meditation” or “nap”.",
+      "results": "{n} results for “{q}”",
+      "empty": "Nothing matched “{q}”. Try another word, or browse the themes below.",
+      "short": "Please enter at least two characters.",
+      "sections": {
+        "spaces": "Spaces",
+        "themes": "Themes",
+        "journal": "Journal",
+        "glossary": "Rest glossary",
+        "community": "Community",
+        "help": "Help"
+      },
+      "suggest": "Try searching for",
+      "words": [
+        "nap",
+        "meditation",
+        "Sinchon",
+        "tea",
+        "solo",
+        "before flight",
+        "hanok",
+        "stay"
+      ]
+    },
+    "notif": {
+      "title": "Notifications",
+      "empty": "No notifications yet.",
+      "markRead": "Mark all as read",
+      "all": "See all notifications",
+      "new": "{n} new",
+      "types": {
+        "comment": "New comment on “{x}”.",
+        "inquiry_reply": "The host replied to your inquiry.",
+        "review_reply": "The host replied to your review.",
+        "badge": "New badge: {x}",
+        "grade": "You reached a new grade: {x}",
+        "booking_confirmed": "Your session request {x} is confirmed. Check the payment and entry details.",
+        "booking_completed": "Your session is complete ({x}). Rest Points were added — leave a review.",
+        "booking_declined": "We could not go ahead with request {x}. Please check the details."
+      }
+    },
+    "share": {
+      "btn": "Share",
+      "copied": "Link copied"
+    },
+    "recent": {
+      "title": "Recently viewed",
+      "clear": "Clear"
+    },
+    "host": {
+      "title": "About the host",
+      "since": "RESTEL host since {m}/{y}",
+      "langs": "Languages",
+      "reply": "Host reply",
+      "spaces": "Spaces by this host"
+    },
+    "review": {
+      "verified": "Verified visit",
+      "verifiedHelp": "Written by a member who completed a session booked on RESTEL.",
+      "mine": "My reviews",
+      "mineEmpty": "You have not written a review yet.",
+      "report": "Report"
+    },
+    "profile": {
+      "title": "{name}",
+      "joined": "Joined {d}",
+      "posts": "Posts",
+      "noPosts": "No posts yet.",
+      "badges": "Badges",
+      "left": "This member has left or could not be found."
+    },
+    "limit": {
+      "login": "Too many login attempts. Please try again in 15 minutes.",
+      "signup": "Too many sign-up attempts. Please try again later."
+    },
+    "help": {
+      "title": "Help center",
+      "seoTitle": "RESTEL Help Center — Booking, Membership, Rest Points & Hosting",
+      "seoDesc": "Answers about using RESTEL: finding and booking a space, membership and Rest Points, community rules, reviews and inquiries, RESTEL STAY and listing your space.",
+      "lead": "Common questions about using RESTEL. If your answer is not here, send us a message.",
+      "quick": [
+        {
+          "title": "My request",
+          "body": "Check the status, payment and entry details.",
+          "href": "/my"
+        },
+        {
+          "title": "How it works",
+          "body": "From arrival to leaving, and the house rules.",
+          "href": "/guide"
+        },
+        {
+          "title": "Cancellation & refunds",
+          "body": "Refunds by time of cancellation.",
+          "href": "/refund"
+        },
+        {
+          "title": "Notices",
+          "body": "News and announcements.",
+          "href": "/community/notice"
+        }
+      ],
+      "groups": [
+        {
+          "title": "Using RESTEL",
+          "items": [
+            {
+              "q": "What is RESTEL?",
+              "a": "RESTEL is a platform for places you visit in order to rest. Spaces are sorted into four themes — Rest, Healing, Meditation and Refresh — and two types: rest spaces rented for a few hours (REST) and RESTEL STAY, an overnight rest at registered facilities."
+            },
+            {
+              "q": "How do I find a space?",
+              "a": "Open Find a space and filter by theme, type and region, or type a name or area into Search. Save the spaces you like and they will appear in My RESTEL."
+            },
+            {
+              "q": "How do I book?",
+              "a": "For hourly spaces, choose a session, date and party size and send a request. The host checks availability and confirms; you then receive payment and entry details by email and on your request page. RESTEL STAY is booked through the inquiry form on the space page."
+            },
+            {
+              "q": "Can I book without an account?",
+              "a": "Yes. Guests can send a request and look it up with the request code. If you are logged in when you book, you earn Rest Points after the session and receive notifications."
+            },
+            {
+              "q": "What about cancellations and refunds?",
+              "a": "The standard policy is a full refund up to 48 hours before and 50% up to 24 hours before. If a host sets a different policy, it is shown in your confirmation. See Cancellation & refunds for details."
+            }
+          ]
+        },
+        {
+          "title": "Membership · Rest Points · Grades",
+          "items": [
+            {
+              "q": "How do I sign up?",
+              "a": "Sign up with an email and nickname. Where Google or Kakao buttons are shown you can use those accounts instead; you choose a nickname and accept the terms once. Members must be 19 or older."
+            },
+            {
+              "q": "What are Rest Points and how do I earn them?",
+              "a": "Rest Points are earned by taking part: 100 for joining, 5 for a daily check-in, 10 for a post, 3 for a comment, 30 for a space review and 50 for a completed session, with daily limits. The full table is on the Ranking page."
+            },
+            {
+              "q": "What can I do with Rest Points?",
+              "a": "For now they count toward your grade, ranking and badges. They cannot be used for payment or exchanged for cash. If benefits are added, we will announce them first."
+            },
+            {
+              "q": "How do grades work?",
+              "a": "Grades rise with total points: Seed, Sprout, Leaf, Tree, Forest and Moon Gate. Points earned from a post or comment are taken back if you delete it."
+            },
+            {
+              "q": "I forgot my password.",
+              "a": "Use Forgot password on the login page and we will email a reset link. If you joined with Google or Kakao, log in with that button."
+            },
+            {
+              "q": "What happens to my data if I leave?",
+              "a": "We erase your email, password, linked logins and saved spaces. Posts and comments stay, shown under “Former member”, so delete anything you want removed before leaving."
+            }
+          ]
+        },
+        {
+          "title": "Community",
+          "items": [
+            {
+              "q": "What can I post?",
+              "a": "Stories from a day off, your own ways of resting, quiet places you have visited, and questions. Advertising, attacks on others, personal data and claims of medical effects may be hidden."
+            },
+            {
+              "q": "How do I report a problem post?",
+              "a": "Use Report on the post or comment and tell us why. The team reviews it and decides whether to hide it."
+            },
+            {
+              "q": "I know a great place. How do I tell RESTEL?",
+              "a": "Post it on the Rest Spots board with the name, area and what you liked. We look at suggestions and invite hosts to list."
+            }
+          ]
+        },
+        {
+          "title": "Reviews · Inquiries",
+          "items": [
+            {
+              "q": "Who can write a review?",
+              "a": "Any logged-in member can write one review per space and edit or delete it at any time. Reviews by members who completed a session booked on RESTEL carry a Verified visit mark."
+            },
+            {
+              "q": "Can I ask the host directly?",
+              "a": "Yes. Use Ask the host on a partner space page. The reply arrives by email and, if you were logged in, in My RESTEL and your notifications."
+            }
+          ]
+        },
+        {
+          "title": "RESTEL STAY",
+          "items": [
+            {
+              "q": "How is RESTEL STAY different?",
+              "a": "Hourly RESTEL spaces are rest space rentals that end before midnight. RESTEL STAY is the overnight type and lists only facilities registered under Korean law for overnight guests."
+            },
+            {
+              "q": "How do I book RESTEL STAY?",
+              "a": "Send your dates and party size through the inquiry form on the space page. The host replies with availability, rates and how to pay."
+            }
+          ]
+        },
+        {
+          "title": "Hosting",
+          "items": [
+            {
+              "q": "What kind of space can be listed?",
+              "a": "Spaces made for rest. Rest lounges, off-hours of meditation and yoga rooms, tea rooms and party rooms or studios with empty weekdays apply as the hourly type; registered hanok or healing stays and retreat centers apply as RESTEL STAY."
+            },
+            {
+              "q": "Is there a fee to list?",
+              "a": "There is no listing fee or monthly charge. A commission is settled only on sessions that came through RESTEL and were completed."
+            },
+            {
+              "q": "What is the process?",
+              "a": "Create a host account, register your space with photos and request a review. Once approved, the space is published and you manage requests, inquiries, reviews and settlement in the host center."
+            }
+          ]
+        }
+      ],
+      "contactTitle": "Still need help?",
+      "contactBody": "Send us a message and we will reply in Korean or English.",
+      "contactCta": "Contact us"
+    },
+    "broker": "For partner spaces, RESTEL acts as an intermediary and is not a party to the transaction; each host is responsible for use of and refunds for its own space. Flagship spaces are operated directly by RESTEL."
   }
 }

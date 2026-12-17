@@ -1,0 +1,48 @@
+---
+// 고객센터: 자주 묻는 질문 모음 + 바로가기
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { site } from '@/config/site';
+import { localizePath } from '@/i18n';
+import { getPlatform, langParam, FULL_LANGS } from '@/lib/platform';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const h = (p as any).ux.help;
+const L = (x: string) => localizePath(x, lang);
+const full = FULL_LANGS.includes(lang);
+const slug = (i: number) => `g${i + 1}`;
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, mainEntity: (h.groups as any[]).flatMap((g) => g.items).map((x: any) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'RESTEL', item: site.url + L('/') }, { '@type': 'ListItem', position: 2, name: h.title, item: site.url + L('/help') }] },
+];
+---
+<Base lang={lang} path="/help" title={h.title} fullTitle={h.seoTitle} description={h.seoDesc} jsonLd={ld} hreflangs={FULL_LANGS} noindex={!full} hideNotice>
+  <section class="section section--tight">
+    <div class="container" style="max-width:920px">
+      <span class="kicker">RESTEL</span>
+      <h1 class="h1" style="font-size:clamp(30px,4.5vw,44px)">{h.title}</h1>
+      <p class="lead" style="margin:12px 0 22px">{h.lead}</p>
+      <form method="get" action={L('/search')} class="search-form" role="search">
+        <input type="search" name="q" placeholder={(p as any).ux.search.ph} aria-label={(p as any).ux.search.title} minlength="2" maxlength="60" />
+        <button class="btn btn--primary" type="submit">{(p as any).ux.search.btn}</button>
+      </form>
+      <div class="grid grid--4 help-quick">
+        {(h.quick as any[]).map((x) => <a class="card card--link" href={L(x.href)}><h2 class="h3" style="font-size:16px;margin-bottom:4px">{x.title}</h2><p class="small muted" style="margin:0">{x.body}</p></a>)}
+      </div>
+      <nav class="chips" style="margin:26px 0 6px" aria-label={h.title}>{(h.groups as any[]).map((g, i) => <a class="chip" href={`#${slug(i)}`}>{g.title}</a>)}</nav>
+      {(h.groups as any[]).map((g, i) => (
+        <section id={slug(i)} style="scroll-margin-top:90px">
+          <h2 class="h2" style="font-size:24px;margin:34px 0 12px">{g.title}</h2>
+          <div class="faq">{g.items.map((x: any) => <details><summary>{x.q}</summary><p>{x.a}</p></details>)}</div>
+        </section>
+      ))}
+      <div class="card" style="margin-top:40px;background:var(--paper)">
+        <h2 class="h3">{h.contactTitle}</h2>
+        <p class="muted" style="margin:4px 0 14px">{h.contactBody}</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn--primary btn--sm" href={L('/contact')}>{h.contactCta}</a><a class="btn btn--ghost btn--sm" href={L('/faq')}>FAQ</a><a class="btn btn--ghost btn--sm" href={L('/hosts')}>{p.home.hostTitle}</a></div>
+      </div>
+    </div>
+  </section>
+</Base>

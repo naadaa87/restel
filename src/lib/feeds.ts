@@ -38,7 +38,7 @@ ${items}
 export const STATIC_PATHS = ['/', '/about', '/sessions', '/spaces', '/krest', '/stay', '/guide', '/journal', '/faq', '/hosts', '/contact', '/terms', '/privacy', '/refund'];
 
 /** 한·영·일·중(번체·간체)으로만 색인하는 플랫폼 페이지 */
-export const PLATFORM_PATHS = ['/glossary', '/community', '/ranking', '/theme/rest', '/theme/healing', '/theme/meditation', '/theme/refresh', '/community/talk', '/community/tips', '/community/spots', '/community/qna'];
+export const PLATFORM_PATHS = ['/help', '/glossary', '/community', '/ranking', '/theme/rest', '/theme/healing', '/theme/meditation', '/theme/refresh', '/community/talk', '/community/tips', '/community/spots', '/community/qna'];
 const PLATFORM_LANGS: Locale[] = ['ko', 'en', 'ja', 'zh-tw', 'zh-cn'];
 
 export type SitemapEntry = { path: string; locales: Locale[]; lastmod: string; changefreq: string; priority: string; image?: string };

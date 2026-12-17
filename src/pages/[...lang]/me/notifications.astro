@@ -1,0 +1,35 @@
+---
+// 알림: 내 글의 댓글, 문의·후기 답변, 뱃지·등급, 세션 요청 상태
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import { localizePath } from '@/i18n';
+import { fmt, fmtDate } from '@/lib/text';
+import { getPlatform, langParam } from '@/lib/platform';
+import { currentMember } from '@/lib/members';
+import { listNotifs, markAllRead } from '@/lib/notify';
+import { notifText } from '@/lib/notifText';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const ux = (p as any).ux;
+const L = (x: string) => localizePath(x, lang);
+const { d, me } = await currentMember(Astro);
+if (!d || !me) return Astro.redirect(L('/login') + '?next=' + encodeURIComponent(L('/me/notifications')), 302);
+const rows = await listNotifs(d, me.id, 80);
+// 화면을 연 것으로 읽음 처리(이번 화면에는 '새 알림' 표시를 남긴다)
+if (rows.some((r) => !r.read_at)) await markAllRead(d, me.id);
+---
+<Base lang={lang} path="/me/notifications" title={ux.notif.title} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="container" style="max-width:760px">
+      <p class="small"><a class="link" href={L('/me')}>← {p.me.title}</a></p>
+      <h1 class="h2">{ux.notif.title}</h1>
+      {rows.length === 0 ? <p class="muted">{ux.notif.empty}</p> : (
+        <ul class="notif-list">
+          {rows.map((r) => <li class={r.read_at ? '' : 'is-new'}><a href={L(r.url || '/me')}><span>{notifText(p, r)}</span><small class="muted">{fmtDate(r.created_at, lang)}</small></a></li>)}
+        </ul>
+      )}
+    </div>
+  </section>
+</Base>

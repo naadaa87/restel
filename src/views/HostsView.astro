@@ -4,6 +4,7 @@ import type { Locale } from '@/config/site';
 import { pageSeo } from '@/lib/seo';
 import { getDict, localizePath } from '@/i18n';
 import { getPlatform, FULL_LANGS } from '@/lib/platform';
+import JournalStrip from '@/components/JournalStrip.astro';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
@@ -130,4 +131,5 @@ const faqLd = h.faq?.length ? [{ '@context': 'https://schema.org', '@type': 'FAQ
       <p class="muted small" style="margin-top:14px">{h.contactNote} <a href={L('/contact')} style="text-decoration:underline">{t.nav.contact}</a></p>
     </div>
   </section>
+  <JournalStrip lang={lang} slugs={['weekday-empty-space-to-rest-host', 'the-fourth-tel', 'what-is-rest-space-rental']} title={t.journal.relatedTitle} />
 </Base>

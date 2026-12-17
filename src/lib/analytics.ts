@@ -33,7 +33,7 @@ export function sectionOf(key: string, notFound = false) {
   const map: Record<string, string> = {
     '': 'home', about: 'about', sessions: 'sessions', krest: 'krest', stay: 'stay', guide: 'guide', faq: 'faq',
     contact: 'contact', hosts: 'hosts', my: 'my', terms: 'legal', privacy: 'legal', refund: 'legal',
-    ranking: 'ranking', glossary: 'glossary', login: 'auth', signup: 'auth', password: 'auth', me: 'me', theme: 'theme',
+    ranking: 'ranking', glossary: 'glossary', search: 'search', help: 'help', member: 'community', login: 'auth', signup: 'auth', password: 'auth', me: 'me', theme: 'theme',
   };
   if (a === 'community') return b === 'post' ? 'community_post' : 'community';
   if (a === 'spaces') return b ? 'space' : 'spaces';
@@ -44,7 +44,7 @@ export function sectionOf(key: string, notFound = false) {
 export const SECTION_KO: Record<string, string> = {
   home: '홈', about: '레스텔이란', sessions: '세션·요금', spaces: '공간 목록', space: '공간 상세(신촌 등)', krest: 'K-REST', stay: '레스텔 스테이',
   guide: '이용 안내', faq: 'FAQ', journal: '저널 목록', journal_post: '저널 글', book: '예약 요청 작성', book_done: '예약 요청 완료',
-  community: '커뮤니티 목록', community_post: '커뮤니티 글', ranking: '랭킹', glossary: '쉼 사전', theme: '테마 페이지', auth: '로그인·가입', me: '마이 페이지',
+  community: '커뮤니티 목록', community_post: '커뮤니티 글', ranking: '랭킹', glossary: '쉼 사전', search: '검색', help: '고객센터', theme: '테마 페이지', auth: '로그인·가입', me: '마이 페이지',
   my: '내 요청 조회', contact: '문의', hosts: '호스트 입점 안내', legal: '약관·정책', notfound: '없는 페이지(404)', other: '기타',
 };
 

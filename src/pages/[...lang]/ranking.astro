@@ -36,7 +36,7 @@ const medal = (i: number) => (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '�
             <li class={`rank-row ${i < 3 ? 'rank-row--top' : ''} ${me && me.id === r.id ? 'is-me' : ''}`}>
               <span class="rank-row__no">{medal(i)}</span>
               <span class="avatar">{r.avatar || '🌿'}</span>
-              <span class="rank-row__name"><b>{r.nickname}</b><small class="muted">{g.icon} {gname(g.key)}{r.badges ? ` · ${p.ranking.badges} ${r.badges}` : ''}</small></span>
+              <span class="rank-row__name"><a class="member-ref" href={L(`/member/${r.id}`)}><b>{r.nickname}</b></a><small class="muted">{g.icon} {gname(g.key)}{r.badges ? ` · ${p.ranking.badges} ${r.badges}` : ''}</small></span>
               <span class="rank-row__pts"><b>{r.pts.toLocaleString()}</b><small class="muted">{p.ranking.pts}</small></span>
             </li>
           ); })}

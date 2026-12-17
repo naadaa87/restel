@@ -169,6 +169,7 @@ export async function handleSpacePost(ctx: { request: Request; locals: any; cook
     const body = str(fd, 'body');
     if (body.length < 10) return go('e=short', '#reviews');
     await saveReview(d, me.id, space.slug, Number(fd.get('rating')) || 5, body, lang);
+    if (space.hostId) { try { const h = await getHost(d, space.hostId); if (h?.email) await sendMail(env, { to: h.email, subject: `[RESTEL] 새 후기 · ${space.name}`, text: `${'★'.repeat(Math.max(1, Math.min(5, Number(fd.get('rating')) || 5)))}\n${body}\n\n답글 달기: ${site.url}/host/reviews` }); } catch { /* 메일 실패는 무시 */ } }
     return go('ok=review', '#reviews');
   }
   if (op === 'delreview') { if (!me) return login(); await deleteReview(d, me.id, space.slug); return go('', '#reviews'); }

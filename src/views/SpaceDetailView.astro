@@ -12,8 +12,9 @@ import { getPlatform, THEME_ICON, sidoName } from '@/lib/platform';
 import { gradeOf } from '@/lib/members';
 import { fmtDate } from '@/lib/text';
 
-interface Props { lang: Locale; space: SpaceView; social?: any; me?: { id: number; nickname: string; email: string | null } | null; flash?: { ok: string; e: string }; turnstileSiteKey?: string }
-const { lang, space: s, social = null, me = null, flash = { ok: '', e: '' }, turnstileSiteKey = '' } = Astro.props;
+interface Props { lang: Locale; space: SpaceView; social?: any; me?: { id: number; nickname: string; email: string | null } | null; flash?: { ok: string; e: string }; turnstileSiteKey?: string; hostInfo?: { id: number; name: string; intro: string; langs: string; since: string } | null }
+const { lang, space: s, social = null, me = null, flash = { ok: '', e: '' }, turnstileSiteKey = '', hostInfo = null } = Astro.props;
+const ux = (getPlatform(lang) as any).ux;
 const p = getPlatform(lang);
 const isStay = s.kind === 'stay';
 const myReview = me && social ? social.reviews.find((x: any) => x.member_id === me.id) : null;
@@ -107,8 +108,9 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
         <h2 class="h2" style="margin-top:44px" id="reviews">{p.space.reviews} {social && social.reviewCount > 0 && <span class="muted" style="font-size:18px">★ {social.rating.toFixed(1)} · {social.reviewCount}</span>}</h2>
         {social && social.reviews.length > 0 ? social.reviews.map((rv: any) => (
           <div class="review">
-            <div class="small muted review__head"><span>{rv.avatar} <b>{rv.nickname}</b> {gradeOf(rv.mpoints || 0).icon}</span><span class="review__stars" aria-label={`${rv.rating}/5`}>{'★'.repeat(rv.rating)}<i>{'★'.repeat(5 - rv.rating)}</i></span><span>{fmtDate(rv.created_at.slice(0, 10), lang)}</span></div>
+            <div class="small muted review__head"><a class="member-ref" href={L(`/member/${rv.member_id}`)}>{rv.avatar} <b>{rv.nickname}</b> {gradeOf(rv.mpoints || 0).icon}</a><span class="review__stars" aria-label={`${rv.rating}/5`}>{'★'.repeat(rv.rating)}<i>{'★'.repeat(5 - rv.rating)}</i></span>{rv.verified ? <span class="tag tag--ok" title={ux.review.verifiedHelp}>✓ {ux.review.verified}</span> : null}<span>{fmtDate(rv.created_at.slice(0, 10), lang)}</span></div>
             <p lang={rv.lang}>{rv.body}</p>
+            {rv.host_reply && <div class="review__reply"><b class="small">{ux.host.reply}</b><p>{rv.host_reply}</p></div>}
           </div>
         )) : <p class="muted">{p.space.reviewEmpty}</p>}
         {me ? (
@@ -120,6 +122,16 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
           </form>
         ) : <p class="small muted">{p.space.reviewLogin} <a class="link" href={L('/login') + '?next=' + encodeURIComponent(L(path))}>{p.nav.login}</a></p>}
 
+        {hostInfo && (hostInfo.intro || hostInfo.langs) && (
+          <>
+            <h2 class="h2" style="margin-top:44px" id="host">{ux.host.title}</h2>
+            <div class="card host-card">
+              <div class="me-id"><span class="avatar avatar--lg">🏡</span><div><b>{hostInfo.name}</b>{hostInfo.since && <div class="small muted">{fmt(ux.host.since, { y: hostInfo.since.slice(0, 4), m: String(Number(hostInfo.since.slice(5, 7))) })}</div>}</div></div>
+              {hostInfo.intro && <p style="margin:14px 0 0;white-space:pre-wrap">{hostInfo.intro}</p>}
+              {hostInfo.langs && <p class="small muted" style="margin:10px 0 0">{ux.host.langs}: {hostInfo.langs}</p>}
+            </div>
+          </>
+        )}
         {s.type === 'partner' && (
           <>
             <h2 class="h2" style="margin-top:44px" id="inquiry">{isStay ? p.space.stayCta : p.space.inquiry}</h2>
@@ -154,6 +166,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
             : <a class="btn btn--primary btn--block" href={L(`/book/${s.slug}`)} style="margin-top:18px">{t.space.requestCta}</a>}
           <form method="post" style="margin:8px 0 0" id="wish"><input type="hidden" name="op" value="wish" /><button class={`btn btn--block ${social?.wished ? 'btn--sage' : 'btn--ghost'}`} type="submit" data-track="wish">{social?.wished ? '♥ ' + p.space.wished : '♡ ' + (me ? p.space.wish : p.space.wishLogin)}{social && social.wishes > 0 ? ` · ${social.wishes}` : ''}</button></form>
           {s.type === 'partner' && !isStay && <a class="btn btn--ghost btn--block" href="#inquiry" style="margin-top:8px">{p.space.inquiry}</a>}
+          <button class="btn btn--ghost btn--block" type="button" style="margin-top:8px" data-share data-copied={ux.share.copied} data-track="share">↗ {ux.share.btn}</button>
           {!isStay && <a class="btn btn--ghost btn--block" href={L('/guide')} style="margin-top:8px">{t.space.guideCta}</a>}
           {!isStay && <p class="small muted" style="margin:14px 0 0">{t.common.notLodging}</p>}
         </div>
@@ -162,4 +175,15 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   </section>
   <JournalStrip lang={lang} slugs={['sinchon-hongdae-ewha-rest', 'before-late-flight-seoul', 'campus-break-sinchon']} title={t.journal.relatedTitle} />
   {turnstileSiteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <script is:inline define:vars={{ rv: { slug: s.slug, name: s.name, href: L(path), img: photo || '', region: s.region } }}>
+    // 최근 본 공간(이 브라우저에만 저장) · 공유 버튼
+    try { var k = 'restel_recent'; var list = JSON.parse(localStorage.getItem(k) || '[]').filter(function (x) { return x && x.slug !== rv.slug; }); list.unshift(rv); localStorage.setItem(k, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    var sb = document.querySelector('[data-share]');
+    if (sb) sb.addEventListener('click', function () {
+      var data = { title: document.title, url: location.origin + location.pathname };
+      if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+      var done = function () { var t = sb.textContent; sb.textContent = '✓ ' + sb.getAttribute('data-copied'); setTimeout(function () { sb.textContent = t; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(data.url).then(done).catch(function () {}); else { var i = document.createElement('input'); i.value = data.url; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); done(); } catch (e) {} i.remove(); }
+    });
+  </script>
 </Base>

@@ -8,7 +8,7 @@ import { currentMember, getMemberByEmail, createMember, loginCookies, validNickn
 import { hashPassword, sameOrigin } from '@/lib/auth';
 import { oauthEnabled } from '@/lib/oauth';
 import { verifyTurnstile } from '@/lib/handlers';
-import { audit } from '@/lib/db';
+import { audit , tooMany, hit, clientIp } from '@/lib/db';
 
 const lang = langParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
@@ -29,6 +29,7 @@ if (Astro.request.method === 'POST') {
   const E = p.auth.errors;
   if (!d) err = E.db;
   else if (!sameOrigin(Astro.request) || fd.get('website') || !(await verifyTurnstile(env, Astro.request, fd))) err = E.generic;
+  else if (await tooMany(d, 'signup-ip', clientIp(Astro.request), 6, 3600)) err = (p as any).ux.limit.signup;
   else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email) || v.email.length > 120) err = E.email;
   else if (pw.length < 8 || pw.length > 100) err = E.pwShort;
   else if (!validNickname(v.nickname)) err = E.nickInvalid;
@@ -37,6 +38,7 @@ if (Astro.request.method === 'POST') {
   else if (await nicknameTaken(d, v.nickname)) err = E.nickTaken;
   else {
     const cf = (Astro.locals as any).runtime?.cf || {};
+    await hit(d, 'signup-ip', clientIp(Astro.request));
     const id = await createMember(d, { email: v.email, password_hash: await hashPassword(pw), nickname: v.nickname, lang, country: String(Astro.request.headers.get('cf-ipcountry') || cf.country || ''), marketing: !!fd.get('marketing') });
     await audit(d, `member:${id}`, 'member.signup', String(id), 'email');
     await loginCookies(Astro, { id, email: v.email, nickname: v.nickname });

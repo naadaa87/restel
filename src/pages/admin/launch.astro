@@ -1,0 +1,113 @@
+---
+// 오픈 점검: 정식 오픈 전에 확인할 항목을 한 화면에서 본다(자동 확인 + 직접 체크)
+export const prerender = false;
+import { site } from '@/config/site';
+import Portal from '@/layouts/Portal.astro';
+import { db, getSettings, setSetting, audit, parseJson } from '@/lib/db';
+import { flash, redirectWith } from '@/lib/portal';
+import { sameOrigin } from '@/lib/auth';
+
+const me = (Astro.locals as any).admin;
+const env = (Astro.locals as any).runtime?.env || {};
+const d = await db(Astro.locals);
+if (!d) return redirectWith('/admin', undefined, 'D1 미연결');
+const { msg, err } = flash(Astro.url);
+// 직접 확인하고 체크하는 항목
+const MANUAL = [
+  { key: 'price', group: '운영', label: '신촌 직영점 세션 요금 확정', help: '현재 값은 임시 요금입니다. 바꾸려면 저장소의 src/data/flagship.ts를 고칩니다.' },
+  { key: 'fire', group: '운영', label: '소방서 사전 문의(수면방업·건축물 용도) 완료', help: '직영점과 시간 단위 파트너 공간에 해당합니다.' },
+  { key: 'audio', group: '운영', label: '가이드 명상 음원 준비', help: '사이트가 신촌점의 가이드 명상(10분·20분)을 안내하고 있습니다. 현장에서 틀 음원을 준비하고, 저장소 public/audio 폴더에 meditation-10-ko.mp3 형식으로 올리면 이용 안내 페이지에도 플레이어가 나타납니다(파일이 없으면 플레이어는 숨겨집니다).' },
+  { key: 'legal', group: '법률', label: '이용약관·개인정보처리방침·환불 규정 법률 검토', help: '회원·커뮤니티·쉼표·중개 조항이 들어가 있습니다. 변호사 확인 후 체크하세요.' },
+  { key: 'stay_legal', group: '법률', label: '레스텔 스테이 중개 의무(신고증 확인 등) 법률 자문', help: '첫 스테이 공간을 승인하기 전에 끝내야 합니다.' },
+  { key: 'mailorder', group: '법률', label: '통신판매업 신고', help: '신고 후 받은 번호를 설정 > 사업자 표시에 적습니다.' },
+  { key: 'gsc', group: '검색', label: '구글 서치 콘솔 등록·사이트맵 제출', help: `${site.url}/sitemap.xml` },
+  { key: 'naver', group: '검색', label: '네이버 서치어드바이저 소유확인·사이트맵·RSS 제출', help: `${site.url}/sitemap.xml · ${site.url}/rss.xml` },
+  { key: 'place', group: '검색', label: '네이버 스마트플레이스·구글 비즈니스 프로필·카카오맵 등록', help: '신촌 직영점. 홈페이지 주소는 restel.kr.' },
+  { key: 'test_member', group: '시험', label: '회원가입 → 출석 → 글쓰기 → 후기 직접 시험', help: '실서버에서 시험용 계정으로 한 번 해 봅니다.' },
+  { key: 'test_booking', group: '시험', label: '세션 요청 → 확정 → 결제 안내 → 이용 완료 직접 시험', help: '요청이 관리자·호스트 화면에 들어오는지, 메일이 가는지 확인합니다.' },
+  { key: 'test_host', group: '시험', label: '호스트 가입 → 공간 등록 → 검토 요청 → 승인 직접 시험', help: '시험용 호스트 계정은 끝난 뒤 정지 처리합니다.' },
+  { key: 'sns', group: '홍보', label: '인스타그램·카카오 채널 주소 확인', help: '저장소 src/config/site.ts의 contact 값입니다.' },
+  { key: 'utm', group: '홍보', label: '홍보 링크에 UTM 꼬리표 붙이기', help: '예: ?utm_source=instagram&utm_medium=social&utm_campaign=open — KPI 화면에서 경로별로 보입니다.' },
+];
+const s = await getSettings(d) as Record<string, string>;
+let checks = parseJson<Record<string, string>>(s.launch_checks, {});
+if (Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) return redirectWith('/admin/launch', undefined, '잘못된 요청');
+  const fd = await Astro.request.formData();
+  const next: Record<string, string> = {};
+  for (const m of MANUAL) if (fd.get(m.key)) next[m.key] = checks[m.key] || new Date().toISOString().slice(0, 10);
+  await setSetting(d, 'launch_checks', JSON.stringify(next));
+  await audit(d, `admin:${me.email}`, 'launch.checks');
+  return redirectWith('/admin/launch', '점검 상태를 저장했습니다.');
+}
+const one = async (sql: string) => { try { return (await d.prepare(sql).first<{ n: number }>())?.n || 0; } catch { return 0; } };
+const [partnerLive, hostsPending, spacesReview, noticeN, members, staySpaces] = await Promise.all([
+  one("SELECT COUNT(*) n FROM spaces WHERE status = 'published'"), one("SELECT COUNT(*) n FROM hosts WHERE status = 'pending'"), one("SELECT COUNT(*) n FROM spaces WHERE status = 'review'"),
+  one("SELECT COUNT(*) n FROM posts WHERE board = 'notice' AND status = 'visible'"), one("SELECT COUNT(*) n FROM members WHERE status = 'active' AND nickname != 'RESTEL'"), one("SELECT COUNT(*) n FROM spaces WHERE status = 'published' AND kind = 'stay'"),
+]);
+type Auto = { group: string; label: string; ok: boolean; level: 'must' | 'should' | 'info'; detail: string; href?: string };
+const auto: Auto[] = [
+  { group: '계정·보안', label: '관리자 로그인 값(ADMIN_EMAIL·ADMIN_PASSWORD)', ok: !!(env.ADMIN_EMAIL && env.ADMIN_PASSWORD), level: 'must', detail: '등록됨' },
+  { group: '계정·보안', label: '봇 차단(Turnstile)', ok: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET), level: 'should', detail: env.TURNSTILE_SITE_KEY ? '등록됨' : '없음 — 가입·문의 폼에 스팸이 들어올 수 있습니다. 로그인·가입 시도 횟수 제한은 켜져 있습니다.' },
+  { group: '메일', label: '메일 발송 키(RESEND_API_KEY)', ok: !!env.RESEND_API_KEY, level: 'must', detail: env.RESEND_API_KEY ? '등록됨' : '없음 — 예약 확정 안내, 비밀번호 재설정, 문의 답변 메일이 나가지 않습니다.' },
+  { group: '메일', label: '보내는 주소(MAIL_FROM)', ok: !!env.MAIL_FROM, level: 'should', detail: env.MAIL_FROM || '기본값 사용 — Resend에서 restel.kr 도메인 인증 후 hello@restel.kr 같은 주소를 넣으면 스팸함으로 덜 갑니다.' },
+  { group: '회원', label: '구글 로그인', ok: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), level: 'should', detail: env.GOOGLE_CLIENT_ID ? '등록됨' : '없음 — 이메일 가입만 보입니다. 리디렉션 URI: ' + site.url + '/auth/google/callback' },
+  { group: '회원', label: '카카오 로그인', ok: !!env.KAKAO_REST_API_KEY, level: 'should', detail: env.KAKAO_REST_API_KEY ? '등록됨' : '없음 — 리디렉션 URI: ' + site.url + '/auth/kakao/callback' },
+  { group: '사업자', label: '사업자 표시(상호·사업자등록번호)', ok: !!((s.biz_company || site.business.company) && (s.biz_reg_no || site.business.regNo)), level: 'must', detail: (s.biz_company || site.business.company) ? `${s.biz_company || site.business.company}` : '비어 있음 — 설정 > 사업자 표시에 입력하세요.', href: '/admin/settings#biz' },
+  { group: '사업자', label: '통신판매업 신고번호', ok: !!(s.biz_mail_order_no || site.business.mailOrderNo), level: 'should', detail: s.biz_mail_order_no || '비어 있음', href: '/admin/settings#biz' },
+  { group: '사업자', label: '파트너 수수료율', ok: !!s.commission_rate, level: 'should', detail: s.commission_rate ? `${s.commission_rate}%` : '저장된 값 없음(기본 15%로 계산) — 설정에서 한 번 저장해 확정하세요.', href: '/admin/settings' },
+  { group: '검색', label: '네이버 소유확인 코드', ok: !!site.verification.naver, level: 'should', detail: site.verification.naver ? '사이트에 들어가 있음' : '없음' },
+  { group: '검색', label: '검색엔진에 알리기(IndexNow)', ok: !!s.indexnow_last && s.indexnow_last.includes('ok'), level: 'should', detail: s.indexnow_last || '아직 보내지 않음 — 설정에서 "지금 알리기"', href: '/admin/settings' },
+  { group: '콘텐츠', label: '커뮤니티 공지 글', ok: noticeN > 0, level: 'should', detail: `${noticeN}개`, href: '/admin/community' },
+  { group: '콘텐츠', label: '인스타그램 주소', ok: !!site.contact.instagram && site.contact.instagram.replace(/\/$/, '') !== 'https://www.instagram.com', level: 'should', detail: site.contact.instagram.replace(/\/$/, '') === 'https://www.instagram.com' ? '계정 주소가 아직 기본값입니다(src/config/site.ts).' : site.contact.instagram },
+  { group: '입점', label: '공개 중인 파트너 공간', ok: partnerLive > 0, level: 'info', detail: `${partnerLive}곳 (스테이 ${staySpaces}곳) · 직영 신촌점은 항상 공개`, href: '/admin/spaces' },
+  { group: '입점', label: '처리 대기', ok: hostsPending + spacesReview === 0, level: 'info', detail: `승인 대기 호스트 ${hostsPending} · 검토 요청 공간 ${spacesReview}`, href: '/admin/hosts' },
+  { group: '회원', label: '가입 회원', ok: members > 0, level: 'info', detail: `${members}명`, href: '/admin/members' },
+];
+const mustLeft = auto.filter((a) => a.level === 'must' && !a.ok).length + MANUAL.filter((m) => ['legal', 'price', 'test_booking'].includes(m.key) && !checks[m.key]).length;
+const doneN = auto.filter((a) => a.level !== 'info' && a.ok).length + MANUAL.filter((m) => checks[m.key]).length;
+const allN = auto.filter((a) => a.level !== 'info').length + MANUAL.length;
+const groups = [...new Set(auto.map((a) => a.group))];
+const mgroups = [...new Set(MANUAL.map((m) => m.group))];
+---
+<Portal title="오픈 점검" kind="admin" user={me} current="launch" msg={msg} err={err}>
+  <div class="toolbar"><div><h1 style="margin:0">오픈 점검</h1><p class="help" style="margin:4px 0 0">정식 오픈 전에 확인할 항목입니다. 위쪽은 사이트가 스스로 확인한 값이고, 아래쪽은 직접 확인한 뒤 체크합니다.</p></div><span class="small muted">{doneN}/{allN} 완료</span></div>
+  <div class="progress__bar" style="margin-bottom:18px"><i style={`width:${Math.round((doneN / allN) * 100)}%`}></i></div>
+  {mustLeft > 0
+    ? <div class="alert alert--error" style="margin-bottom:16px">오픈 전에 꼭 끝내야 할 항목이 {mustLeft}개 남았습니다. 아래에서 "필수" 표시를 확인해 주세요.</div>
+    : <div class="alert alert--ok" style="margin-bottom:16px">필수 항목을 모두 마쳤습니다. 나머지 권장 항목을 확인하고 오픈하세요.</div>}
+
+  <div class="grid grid--2">
+    <div class="panel">
+      <h2 class="h3" style="margin-bottom:10px">자동 확인</h2>
+      {groups.map((g) => (
+        <>
+          <h3 class="small muted" style="margin:14px 0 4px;text-transform:none">{g}</h3>
+          <table class="list"><tbody>
+            {auto.filter((a) => a.group === g).map((a) => (
+              <tr>
+                <td style="width:28px">{a.ok ? <span style="color:var(--sage)">✓</span> : a.level === 'must' ? <span style="color:var(--coral-dark)">!</span> : <span class="muted">–</span>}</td>
+                <td><strong>{a.href ? <a href={a.href} style="text-decoration:underline">{a.label}</a> : a.label}</strong>{a.level === 'must' && !a.ok && <span class="status status--rejected" style="margin-left:6px">필수</span>}<br /><span class="small muted">{a.detail}</span></td>
+              </tr>
+            ))}
+          </tbody></table>
+        </>
+      ))}
+      <p class="help" style="margin-top:12px">키 값은 Cloudflare 대시보드 → Workers &amp; Pages → restel → Settings → Variables and Secrets에서 <b>Secret</b> 유형으로 등록합니다. 순서는 저장소 README에 있습니다.</p>
+    </div>
+    <div class="panel">
+      <h2 class="h3" style="margin-bottom:10px">직접 확인</h2>
+      <form method="post" class="form">
+        {mgroups.map((g) => (
+          <>
+            <h3 class="small muted" style="margin:10px 0 0;text-transform:none">{g}</h3>
+            {MANUAL.filter((m) => m.group === g).map((m) => (
+              <label class="checkbox" style="align-items:flex-start"><input type="checkbox" name={m.key} checked={!!checks[m.key]} /> <span><strong>{m.label}</strong>{['legal', 'price', 'test_booking'].includes(m.key) && !checks[m.key] && <span class="status status--rejected" style="margin-left:6px">필수</span>}<br /><span class="small muted">{m.help}{checks[m.key] ? ` · ${checks[m.key]} 확인` : ''}</span></span></label>
+            ))}
+          </>
+        ))}
+        <button class="btn btn--primary btn--sm" type="submit" style="justify-self:start;margin-top:6px">저장</button>
+      </form>
+    </div>
+  </div>
+</Portal>

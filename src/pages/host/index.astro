@@ -1,5 +1,6 @@
 ---
 export const prerender = false;
+import { unrepliedReviews } from '@/lib/hostTools';
 import Portal from '@/layouts/Portal.astro';
 import { db, getHost, listSpacesByHost, listBookingsForHost, listBookingsForHostByDateRange, getSettings, hostStats, listNotices } from '@/lib/db';
 import { flash, STATUS_KO, PAYMENT_KO, onboardingSteps, todayKST, addDaysKST, bookingAmount } from '@/lib/portal';
@@ -36,8 +37,10 @@ if (stats) {
   if (tomorrows.length) todo.push({ label: '내일 세션 — 리마인더 보내기', count: tomorrows.length, href: `/host/bookings?date=${addDaysKST(today, 1)}` });
 }
 const needsFix = spaces.filter((s) => s.status === 'rejected');
+const reviewWait = d ? await unrepliedReviews(d, me.id) : 0;
+if (reviewWait) todo.push({ label: '답글을 달지 않은 후기', count: reviewWait, href: '/host/reviews' });
 ---
-<Portal title="대시보드" kind="host" user={me} current="dash" msg={msg} err={err} badges={{ bookings: stats?.requested || 0 }}>
+<Portal title="대시보드" kind="host" user={me} current="dash" msg={msg} err={err} badges={{ bookings: stats?.requested || 0, inquiries: stats?.spaceInquiries || 0, reviews: reviewWait }}>
   <div class="toolbar"><h1 style="margin:0">안녕하세요, {host?.name || me.email}님</h1><span class="small muted">{today} (KST)</span></div>
   {host?.status === 'pending' && <div class="alert alert--info" style="margin-bottom:14px"><strong>승인 대기 중</strong> — 레스텔이 사업 정보를 확인하고 있습니다(영업일 3일 이내). 그동안 아래 시작하기 단계를 진행해 두면 승인 즉시 검토·공개로 넘어갑니다.{host.admin_note && <div style="margin-top:6px;color:var(--coral-dark)">관리자 메모: {host.admin_note}</div>}</div>}
   {host?.status === 'suspended' && <div class="alert alert--error" style="margin-bottom:14px">계정이 정지되어 공간이 노출되지 않고 새 요청을 받을 수 없습니다. {host.admin_note && <span>사유: {host.admin_note}</span>} 호스트 센터 &gt; 문의로 연락해 주세요.</div>}

@@ -4,12 +4,15 @@ import JournalStrip from '@/components/JournalStrip.astro';
 import type { Locale } from '@/config/site';
 import { pageSeo } from '@/lib/seo';
 import { getDict, localizePath } from '@/i18n';
+import { existsSync } from 'node:fs';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const seo = pageSeo(t, 'guide');
 const L = (p: string) => localizePath(p, lang);
+// 명상 음원 파일(public/audio)이 실제로 있을 때만 플레이어를 보여 준다. 없으면 재생되지 않는 플레이어가 뜨기 때문
+const tracks = [10, 20].map((m) => ({ m, src: `/audio/meditation-${m}-${lang}.mp3` })).filter((x) => { try { return existsSync(`public${x.src}`); } catch { return false; } });
 const icons = ['🔑', '🩴', '💡', '🔈', '🛏️', '🍵', '🤫', '🧯', '🚪'];
 const ld = { '@context': 'https://schema.org', '@type': 'HowTo', name: t.guide.title, description: t.guide.lead, step: t.guide.blocks.map((b, i) => ({ '@type': 'HowToStep', position: i + 1, name: b.title, text: b.text })) };
 ---
@@ -30,18 +33,18 @@ const ld = { '@context': 'https://schema.org', '@type': 'HowTo', name: t.guide.t
           </details>
         ))}
       </div>
-      <div class="card card--paper" style="margin-top:32px">
+      {tracks.length > 0 && <div class="card card--paper" style="margin-top:32px">
         <h2 class="h3" style="margin-bottom:12px">{t.guide.playerTitle}</h2>
         <div class="player">
-          {[t.guide.player10, t.guide.player20].map((name, i) => (
+          {tracks.map((x) => (
             <div class="player__track">
-              <span>{name}</span>
-              <audio controls preload="none" style="max-width:55%"><source src={`/audio/meditation-${i === 0 ? 10 : 20}-${lang}.mp3`} type="audio/mpeg" /></audio>
+              <span>{x.m === 10 ? t.guide.player10 : t.guide.player20}</span>
+              <audio controls preload="none" style="max-width:55%"><source src={x.src} type="audio/mpeg" /></audio>
             </div>
           ))}
         </div>
         <p class="small muted" style="margin:10px 0 0">{t.guide.playerNote}</p>
-      </div>
+      </div>}
       <div class="center" style="margin-top:28px"><a class="btn btn--primary" href={L('/book/sinchon')}>{t.common.requestBooking}</a></div>
     </div>
   </section>

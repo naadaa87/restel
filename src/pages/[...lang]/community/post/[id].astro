@@ -73,7 +73,7 @@ const thin = post.body.length < 80 && comments.length === 0;
       <article class="post">
         <h1 class="h2 post__title">{post.title}</h1>
         <div class="post__meta small muted">
-          <span>{left ? p.community.byLeft : <><span class="avatar avatar--sm">{post.avatar}</span> <b>{post.nickname}</b> {g.icon} {(p.grades as any)[g.key]}</>}</span>
+          <span>{left ? p.community.byLeft : <a class="member-ref" href={L(`/member/${post.member_id}`)}><span class="avatar avatar--sm">{post.avatar}</span> <b>{post.nickname}</b> {g.icon} {(p.grades as any)[g.key]}</a>}</span>
           <span>{fmtDate(post.created_at, lang)}</span><span>{p.community.views} {post.views}</span>
         </div>
         <div class="post__body" lang={post.lang}>{post.body}</div>
@@ -98,7 +98,7 @@ const thin = post.body.length < 80 && comments.length === 0;
         <h2 class="h3">{p.community.comments} {comments.length}</h2>
         {comments.map((c) => { const cl = c.mstatus === 'left'; const cg = gradeOf(c.mpoints || 0); return (
           <div class="comment" id={`c${c.id}`}>
-            <div class="small muted comment__head"><span>{cl ? p.community.byLeft : <>{c.avatar} <b>{c.nickname}</b> {cg.icon}</>}</span><span>{fmtDate(c.created_at, lang)}</span>
+            <div class="small muted comment__head"><span>{cl ? p.community.byLeft : <a class="member-ref" href={L(`/member/${c.member_id}`)}>{c.avatar} <b>{c.nickname}</b> {cg.icon}</a>}</span><span>{fmtDate(c.created_at, lang)}</span>
               {me && me.id === c.member_id && <form method="post" style="margin:0;display:inline"><input type="hidden" name="op" value="delcomment" /><input type="hidden" name="cid" value={c.id} /><button class="linkbtn" type="submit">{p.community.delete}</button></form>}
               {me && me.id !== c.member_id && <form method="post" style="margin:0;display:inline"><input type="hidden" name="op" value="report" /><input type="hidden" name="cid" value={c.id} /><input type="hidden" name="reason" value="comment" /><button class="linkbtn" type="submit">{p.community.report}</button></form>}
             </div>

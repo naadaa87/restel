@@ -17,7 +17,7 @@ if (Astro.request.method === 'POST' && host) {
   const op = str(fd, 'op');
   if (op === 'profile') {
     const prev = parseJson<any>(host.profile_json, {});
-    const profile = { ...prev, website: str(fd, 'website'), intro: str(fd, 'intro'), notifyEmail: !!fd.get('notify_email') };
+    const profile = { ...prev, website: str(fd, 'website'), intro: str(fd, 'intro'), notifyEmail: !!fd.get('notify_email'), publicName: str(fd, 'public_name').slice(0, 40), publicIntro: str(fd, 'public_intro').slice(0, 600), langs: str(fd, 'langs').slice(0, 80) };
     await updateHostProfile(d, me.id, { name: str(fd, 'name'), phone: str(fd, 'phone'), company: str(fd, 'company'), biz_type: str(fd, 'biz_type'), biz_no: str(fd, 'biz_no'), biz_address: str(fd, 'biz_address'), space_kind: str(fd, 'space_kind'), region: str(fd, 'region'), profile_json: JSON.stringify(profile) });
     await audit(d, `host:${me.email}`, 'host.profile', String(me.id));
     return redirectWith('/host/settings', '프로필과 사업 정보를 저장했습니다.');
@@ -77,6 +77,12 @@ const sameAsPay = !bank.account || (bank.account === pay.account && bank.bank ==
           <div class="field"><label>운영 중인 공간 형태</label><select name="space_kind"><option value="">선택</option>{SPACE_KINDS.map((k) => <option value={k.code} selected={host?.space_kind === k.code}>{k.label}</option>)}</select></div>
           <div class="field"><label>공간 위치(지역)</label><input name="region" value={host?.region} /></div>
         </div>
+        <h2 class="h3" style="margin-top:8px">공개 호스트 소개 <span class="help">공간 페이지의 "호스트 소개"에 보입니다. 비워 두면 표시하지 않습니다</span></h2>
+        <div class="form__row">
+          <div class="field"><label>표시 이름</label><input name="public_name" maxlength="40" value={profile.publicName || ''} placeholder={host?.company || host?.name || ''} /><div class="hint">비우면 상호(없으면 담당자 이름)가 보입니다.</div></div>
+          <div class="field"><label>응대 언어</label><input name="langs" maxlength="80" value={profile.langs || ''} placeholder="한국어, English" /></div>
+        </div>
+        <div class="field"><label>소개글</label><textarea name="public_intro" rows="3" maxlength="600" placeholder="어떤 마음으로 이 공간을 운영하는지, 손님이 어떻게 쉬다 가면 좋겠는지 적어 주세요. 전화번호·이메일·외부 예약 링크는 적지 않습니다.">{profile.publicIntro || ''}</textarea></div>
         <div class="field"><label>공간 소개·전환 계획 (검토 참고용)</label><textarea name="intro" rows="3">{profile.intro || ''}</textarea></div>
         <label class="checkbox"><input type="checkbox" name="notify_email" checked={profile.notifyEmail !== false} /> <span>새 예약 요청·고객 메시지·검토 결과를 이메일로 받습니다.</span></label>
         <button class="btn btn--primary btn--sm" type="submit" style="justify-self:start">저장</button>

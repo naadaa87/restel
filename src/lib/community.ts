@@ -1,5 +1,6 @@
 // 커뮤니티 — 게시판 · 글 · 댓글 · 좋아요 · 신고
 import { nowIso } from './text';
+import { notify } from './notify';
 import { award, revoke, checkBadges } from './members';
 import { kstDay } from './analytics';
 
@@ -24,7 +25,7 @@ export type CommentRow = { id: number; post_id: number; member_id: number; body:
 
 const POST_SELECT = 'SELECT p.*, m.nickname, m.avatar, m.points mpoints, m.status mstatus FROM posts p JOIN members m ON m.id = p.member_id';
 
-export async function listPosts(d: D1Database, opts: { board?: string; page?: number; q?: string; memberId?: number; includeHidden?: boolean; size?: number }) {
+export async function listPosts(d: D1Database, opts: { board?: string; page?: number; q?: string; memberId?: number; includeHidden?: boolean; size?: number; lang?: string }) {
   const where: string[] = [opts.includeHidden ? "p.status != 'deleted'" : "p.status = 'visible'"]; const args: any[] = [];
   if (opts.board) { where.push('p.board = ?'); args.push(opts.board); }
   if (opts.memberId) { where.push('p.member_id = ?'); args.push(opts.memberId); }
@@ -32,7 +33,10 @@ export async function listPosts(d: D1Database, opts: { board?: string; page?: nu
   const size = opts.size || PAGE_SIZE; const page = Math.max(1, opts.page || 1);
   const w = where.join(' AND ');
   const [rows, cnt] = await d.batch([
-    d.prepare(`${POST_SELECT} WHERE ${w} ORDER BY p.pinned DESC, p.id DESC LIMIT ? OFFSET ?`).bind(...args, size, (page - 1) * size),
+    // 공지 게시판은 보는 사람의 언어로 쓴 글을 먼저 보여 준다
+    opts.board === 'notice' && opts.lang
+      ? d.prepare(`${POST_SELECT} WHERE ${w} ORDER BY CASE WHEN p.lang = ? THEN 0 ELSE 1 END, p.pinned DESC, p.id DESC LIMIT ? OFFSET ?`).bind(...args, opts.lang, size, (page - 1) * size)
+      : d.prepare(`${POST_SELECT} WHERE ${w} ORDER BY p.pinned DESC, p.id DESC LIMIT ? OFFSET ?`).bind(...args, size, (page - 1) * size),
     d.prepare(`SELECT COUNT(*) n FROM posts p WHERE ${w}`).bind(...args),
   ]);
   const total = (((cnt.results || [])[0] || {}) as any).n || 0;
@@ -109,7 +113,7 @@ export async function addComment(d: D1Database, post: PostRow, memberId: number,
   const r = await d.prepare("INSERT INTO comments (post_id, member_id, body, status, created_at) VALUES (?,?,?,'visible',?)").bind(post.id, memberId, body.slice(0, LIMITS.comment), nowIso()).run();
   await d.prepare("UPDATE posts SET comments = (SELECT COUNT(*) FROM comments WHERE post_id = ? AND status = 'visible') WHERE id = ?").bind(post.id, post.id).run();
   const id = r.meta.last_row_id as number;
-  if (post.member_id !== memberId) await award(d, memberId, 'comment', String(id)); // 자기 글에 단 댓글은 포인트 없음
+  if (post.member_id !== memberId) { await award(d, memberId, 'comment', String(id)); await notify(d, post.member_id, 'comment', post.title, `/community/post/${post.id}`); } // 자기 글에 단 댓글은 포인트·알림 없음
   else await checkBadges(d, memberId);
   return id;
 }
@@ -133,7 +137,7 @@ export async function listReports(d: D1Database, status = 'open') {
   return (await d.prepare(`SELECT r.*, m.nickname reporter,
     CASE r.target_type WHEN 'post' THEN (SELECT title FROM posts WHERE id = r.target_id) WHEN 'comment' THEN (SELECT body FROM comments WHERE id = r.target_id) ELSE (SELECT body FROM reviews WHERE id = r.target_id) END excerpt,
     CASE r.target_type WHEN 'comment' THEN (SELECT post_id FROM comments WHERE id = r.target_id) ELSE r.target_id END post_id
-    FROM reports r JOIN members m ON m.id = r.member_id WHERE r.status = ? ORDER BY r.id DESC LIMIT 200`).bind(status).all<any>()).results || [];
+    FROM reports r LEFT JOIN members m ON m.id = r.member_id WHERE r.status = ? ORDER BY r.id DESC LIMIT 200`).bind(status).all<any>()).results || [];
 }
 export async function closeReport(d: D1Database, id: number) {
   await d.prepare("UPDATE reports SET status = 'closed' WHERE id = ?").bind(id).run();

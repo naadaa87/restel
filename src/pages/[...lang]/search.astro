@@ -1,0 +1,65 @@
+---
+// 통합 검색: 공간 · 테마 · 읽을거리 · 쉼 사전 · 커뮤니티 · 자주 묻는 질문
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import SpaceCard from '@/components/SpaceCard.astro';
+import PostList from '@/components/member/PostList.astro';
+import { localizePath } from '@/i18n';
+import { fmt } from '@/lib/text';
+import { getPlatform, langParam, THEMES, THEME_ICON, sidoName } from '@/lib/platform';
+import { getAllSpaces } from '@/lib/spaces';
+import { articlesFor } from '@/lib/journal';
+import { listPosts } from '@/lib/community';
+import { db } from '@/lib/db';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const ux = (p as any).ux;
+const L = (x: string) => localizePath(x, lang);
+const q = (Astro.url.searchParams.get('q') || '').trim().normalize('NFKC').slice(0, 60);
+const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+const hit = (...texts: (string | undefined | null)[]) => { const hay = texts.filter(Boolean).join(' ').toLowerCase(); return words.length > 0 && words.every((w) => hay.includes(w)); };
+const ok = q.length >= 2;
+let spaces: any[] = [], themes: string[] = [], articles: any[] = [], terms: any[] = [], posts: any[] = [], helps: { q: string; a: string }[] = [];
+if (ok) {
+  spaces = (await getAllSpaces(Astro.locals, lang)).filter((s) => hit(s.name, s.tagline, s.region, s.address, s.description.join(' '), s.features.join(' '), sidoName(s.sido, lang), sidoName(s.sido, 'ko'), s.themes.map((k) => (p.themes as any)[k]?.name).join(' '), (p.kinds as any)[s.kind]?.name));
+  themes = THEMES.filter((k) => hit((p.themes as any)[k].name, (p.themes as any)[k].desc, k));
+  articles = (await articlesFor(lang)).filter((a) => hit(a.data.title, a.data.description, (a.data.keywords || []).join(' '))).slice(0, 12);
+  terms = (p.glossary.terms as any[]).filter((t) => hit(t.term, t.alt, t.def)).slice(0, 8);
+  helps = (ux.help.groups as any[]).flatMap((g) => g.items).filter((x: any) => hit(x.q, x.a)).slice(0, 6);
+  const d = await db(Astro.locals);
+  if (d) { try { posts = (await listPosts(d, { q, size: 10 })).rows.filter((r) => r.lang === lang || lang === 'ko'); } catch { posts = []; } }
+}
+const total = spaces.length + themes.length + articles.length + terms.length + posts.length + helps.length;
+---
+<Base lang={lang} path="/search" title={ux.search.title} description={ux.search.lead} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="container" style="max-width:920px">
+      <h1 class="h2">{ux.search.title}</h1>
+      <form method="get" class="search-form" role="search">
+        <input type="search" name="q" value={q} placeholder={ux.search.ph} aria-label={ux.search.title} minlength="2" maxlength="60" autofocus={!q} />
+        <button class="btn btn--primary" type="submit">{ux.search.btn}</button>
+      </form>
+      {!q && <p class="muted">{ux.search.lead}</p>}
+      {q && !ok && <p class="muted">{ux.search.short}</p>}
+      {ok && total > 0 && <p class="muted" data-search-count={total}>{fmt(ux.search.results, { q, n: total })}</p>}
+      {ok && total === 0 && <p class="muted">{fmt(ux.search.empty, { q })}</p>}
+
+      {spaces.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.spaces} <span class="muted small">{spaces.length}</span></h2><div class="grid grid--2">{spaces.map((s) => <SpaceCard lang={lang} space={s} />)}</div></>)}
+      {themes.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.themes}</h2><div class="chips">{themes.map((k) => <a class="chip" href={L(`/theme/${k}`)}>{(THEME_ICON as any)[k]} {(p.themes as any)[k].name}</a>)}</div></>)}
+      {articles.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.journal} <span class="muted small">{articles.length}</span></h2><ul class="post-list">{articles.map((a) => <li><a href={L(`/journal/${a.slug}`)}><span class="post-list__title">{a.data.title}</span><span class="post-list__ex">{a.data.description}</span></a></li>)}</ul></>)}
+      {terms.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.glossary}</h2><dl class="glossary glossary--compact">{terms.map((t) => <><dt>{t.term}{t.alt && <small class="muted"> {t.alt}</small>}</dt><dd>{t.def}</dd></>)}</dl><p><a class="link" href={L('/glossary')}>{p.glossary.title} →</a></p></>)}
+      {helps.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.help}</h2><div class="faq">{helps.map((x) => <details><summary>{x.q}</summary><p>{x.a}</p></details>)}</div><p><a class="link" href={L('/help')}>{ux.help.title} →</a></p></>)}
+      {posts.length > 0 && (<><h2 class="h3 search-h">{ux.search.sections.community} <span class="muted small">{posts.length}</span></h2><PostList lang={lang} rows={posts} /></>)}
+
+      {(!ok || total === 0) && (
+        <div style="margin-top:28px">
+          <p class="small muted" style="margin-bottom:10px">{ux.search.suggest}</p>
+          <div class="chips">{(ux.search.words as string[]).map((w) => <a class="chip" href={L('/search') + '?q=' + encodeURIComponent(w)}>{w}</a>)}</div>
+          <div class="chips" style="margin-top:12px">{THEMES.map((k) => <a class="chip" href={L(`/theme/${k}`)}>{(THEME_ICON as any)[k]} {(p.themes as any)[k].name}</a>)}</div>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>

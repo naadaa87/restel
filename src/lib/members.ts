@@ -1,6 +1,7 @@
 // 회원 · 포인트(쉼표) · 등급 · 뱃지 · 랭킹 · 찜 · 후기
 import type { Locale } from '@/config/site';
 import { nowIso } from './text';
+import { notify } from './notify';
 import { db } from './db';
 import { readSession, signSession, cookieName, MEMBER_HINT_COOKIE, hashPassword } from './auth';
 import { kstDay, addDays } from './analytics';
@@ -178,6 +179,12 @@ export async function award(d: D1Database, memberId: number, reason: string, ref
     d.prepare('INSERT INTO point_logs (member_id, reason, points, ref, day, created_at) VALUES (?,?,?,?,?,?)').bind(memberId, reason, pts, ref, day, nowIso()),
     d.prepare('UPDATE members SET points = MAX(0, points + ?) WHERE id = ?').bind(pts, memberId),
   ]);
+  // 등급이 올랐으면 알림
+  if (pts > 0) {
+    const after = (await d.prepare('SELECT points FROM members WHERE id = ?').bind(memberId).first<{ points: number }>())?.points || 0;
+    const g1 = gradeOf(Math.max(0, after - pts)), g2 = gradeOf(after);
+    if (g2.level > g1.level) await notify(d, memberId, 'grade', g2.key, '/me');
+  }
   await checkBadges(d, memberId);
   return pts;
 }
@@ -240,7 +247,10 @@ export async function checkBadges(d: D1Database, memberId: number) {
   if (one(4).n >= 5) want.push('regular');
   if (m.points >= 2000) want.push('forest');
   const add = want.filter((b) => !have.has(b));
-  if (add.length) await d.batch(add.map((b) => d.prepare('INSERT INTO member_badges (member_id, badge, created_at) VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(memberId, b, nowIso())));
+  if (add.length) {
+    await d.batch(add.map((b) => d.prepare('INSERT INTO member_badges (member_id, badge, created_at) VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(memberId, b, nowIso())));
+    for (const b of add) if (b !== 'welcome' && b !== 'early') await notify(d, memberId, 'badge', b, '/me');
+  }
 }
 
 // ---------- 랭킹 ----------
@@ -276,7 +286,7 @@ export async function spaceSocial(d: D1Database, slug: string, memberId = 0) {
     d.prepare('SELECT COUNT(*) n FROM wishlists WHERE space_slug = ?').bind(slug),
     d.prepare("SELECT COUNT(*) n, AVG(rating) avg FROM reviews WHERE space_slug = ? AND status = 'visible'").bind(slug),
     d.prepare('SELECT 1 x FROM wishlists WHERE space_slug = ? AND member_id = ?').bind(slug, memberId),
-    d.prepare("SELECT r.*, m.nickname, m.avatar, m.points mpoints FROM reviews r JOIN members m ON m.id = r.member_id WHERE r.space_slug = ? AND r.status = 'visible' ORDER BY r.id DESC LIMIT 30").bind(slug),
+    d.prepare("SELECT r.*, m.nickname, m.avatar, m.points mpoints, EXISTS(SELECT 1 FROM bookings b WHERE b.member_id = r.member_id AND b.space_slug = r.space_slug AND b.status = 'completed') verified FROM reviews r JOIN members m ON m.id = r.member_id WHERE r.space_slug = ? AND r.status = 'visible' ORDER BY r.id DESC LIMIT 30").bind(slug),
   ]);
   const one = (i: number) => ((res[i].results || [])[0] || {}) as any;
   return { wishes: one(0).n || 0, reviewCount: one(1).n || 0, rating: one(1).avg ? Math.round(one(1).avg * 10) / 10 : 0, wished: !!one(2).x, reviews: (res[3].results || []) as any[] };
@@ -288,6 +298,19 @@ export async function ratingMap(d: D1Database) {
 }
 
 // ---------- 후기 ----------
+/** 내가 쓴 후기 목록 (마이 페이지) */
+export async function reviewsOf(d: D1Database, memberId: number) {
+  return ((await d.prepare("SELECT * FROM reviews WHERE member_id = ? AND status != 'deleted' ORDER BY id DESC LIMIT 30").bind(memberId).all()).results || []) as any[];
+}
+/** 공간 페이지에 보여 줄 호스트 공개 소개 (연락처·이메일은 넣지 않는다) */
+export async function hostPublic(d: D1Database, hostId: number | null) {
+  if (!hostId) return null;
+  const h = await d.prepare('SELECT id, name, company, created_at, approved_at, profile_json FROM hosts WHERE id = ?').bind(hostId).first<any>();
+  if (!h) return null;
+  let pr: any = {}; try { pr = JSON.parse(h.profile_json || '{}'); } catch { pr = {}; }
+  const since = String(h.approved_at || h.created_at || '').slice(0, 7);
+  return { id: h.id as number, name: (pr.publicName || h.company || h.name || '') as string, intro: String(pr.publicIntro || '').slice(0, 600), langs: String(pr.langs || '').slice(0, 80), since };
+}
 export async function saveReview(d: D1Database, memberId: number, slug: string, rating: number, body: string, lang: Locale | string) {
   const r = Math.max(1, Math.min(5, Math.round(rating) || 5));
   await d.prepare("INSERT INTO reviews (space_slug, member_id, rating, body, lang, status, created_at) VALUES (?,?,?,?,?,'visible',?) ON CONFLICT(space_slug, member_id) DO UPDATE SET rating = excluded.rating, body = excluded.body, lang = excluded.lang")

@@ -6,6 +6,9 @@ import SpaceCard from '@/components/SpaceCard.astro';
 import { localizePath } from '@/i18n';
 import { fmt, fmtDate } from '@/lib/text';
 import { getPlatform, langParam } from '@/lib/platform';
+import { reviewsOf } from '@/lib/members';
+import { listNotifs } from '@/lib/notify';
+import { notifText } from '@/lib/notifText';
 import { currentMember, gradeOf, GRADES, BADGES, AVATARS, POINT_RULES, badgesOf, pointLogs, checkin, myRank, wishSlugs, updateProfile, validNickname, nicknameTaken, setPassword, identitiesOf, leaveMember, logoutCookies, loginCookies, getMember } from '@/lib/members';
 import { listPosts } from '@/lib/community';
 import { listInquiriesForMember } from '@/lib/db';
@@ -50,9 +53,11 @@ if (Astro.request.method === 'POST') {
   me = (await getMember(d, me.id))!;
 }
 const g = gradeOf(me.points);
-const [badges, logs, rank, wish, posts, ids, inquiries] = await Promise.all([
-  badgesOf(d, me.id), pointLogs(d, me.id, 20), myRank(d, me), wishSlugs(d, me.id), listPosts(d, { memberId: me.id, size: 10 }), identitiesOf(d, me.id), listInquiriesForMember(d, me.id),
+const [badges, logs, rank, wish, posts, ids, inquiries, notifs, myReviews] = await Promise.all([
+  badgesOf(d, me.id), pointLogs(d, me.id, 20), myRank(d, me), wishSlugs(d, me.id), listPosts(d, { memberId: me.id, size: 10 }), identitiesOf(d, me.id), listInquiriesForMember(d, me.id), listNotifs(d, me.id, 5), reviewsOf(d, me.id),
 ]);
+const ux = (p as any).ux;
+const unread = notifs.filter((n) => !n.read_at).length;
 const have = new Set(badges.map((b) => b.badge));
 const wished = wish.length ? (await getAllSpaces(Astro.locals, lang)).filter((s) => wish.includes(s.slug)) : [];
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
@@ -116,8 +121,14 @@ const next = sp.get('next');
               <ul class="post-list post-list--compact">{posts.rows.map((r) => <li><a href={L(`/community/post/${r.id}`)}><span class="post-list__title">{r.title}</span><span class="small muted">{(p.community.boards as any)[r.board]?.name} · ♥ {r.likes} · 💬 {r.comments}</span></a></li>)}</ul>
             )}
           </div>
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{ux.review.mine}</h2>
+            {myReviews.length === 0 ? <p class="muted small">{ux.review.mineEmpty}</p> : (
+              <ul class="post-list post-list--compact">{myReviews.map((r: any) => <li><a href={L(`/spaces/${r.space_slug}`) + '#reviews'}><span class="post-list__title">{'★'.repeat(r.rating)} {r.body.slice(0, 60)}{r.body.length > 60 ? '…' : ''}</span><span class="small muted">/{r.space_slug} · {fmtDate(r.created_at.slice(0, 10), lang)}{r.host_reply ? ' · ' + ux.host.reply : ''}</span></a></li>)}</ul>
+            )}
+          </div>
           {inquiries.length > 0 && (
-            <div class="card" style="margin-top:18px">
+            <div class="card" style="margin-top:18px" id="inquiries">
               <h2 class="h3">{p.me.inquiries}</h2>
               {inquiries.map((q) => (
                 <div class="inq">
@@ -130,6 +141,13 @@ const next = sp.get('next');
           )}
         </div>
         <aside>
+          <div class="card" style="margin-bottom:18px">
+            <h2 class="h3">{ux.notif.title} {unread > 0 && <span class="tag tag--new">{fmt(ux.notif.new, { n: unread })}</span>}</h2>
+            {notifs.length === 0 ? <p class="muted small" style="margin:0">{ux.notif.empty}</p> : (
+              <ul class="notif-list notif-list--compact">{notifs.map((n) => <li class={n.read_at ? '' : 'is-new'}><a href={L(n.url || '/me')}><span>{notifText(p, n)}</span></a></li>)}</ul>
+            )}
+            {notifs.length > 0 && <p class="small" style="margin:10px 0 0"><a class="link" href={L('/me/notifications')}>{ux.notif.all} →</a></p>}
+          </div>
           <div class="card">
             <h2 class="h3">{p.me.history}</h2>
             {logs.length === 0 ? <p class="muted small">{p.me.historyEmpty}</p> : (

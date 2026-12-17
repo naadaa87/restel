@@ -1,0 +1,55 @@
+---
+// 회원 공개 프로필: 닉네임·등급·뱃지·쓴 글 (이메일 등 개인정보는 보여 주지 않는다)
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import PostList from '@/components/member/PostList.astro';
+import { localizePath } from '@/i18n';
+import { fmt, fmtDate } from '@/lib/text';
+import { getPlatform, langParam } from '@/lib/platform';
+import { getMember, gradeOf, badgesOf, BADGES } from '@/lib/members';
+import { listPosts } from '@/lib/community';
+import { db } from '@/lib/db';
+
+const lang = langParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const p = getPlatform(lang);
+const ux = (p as any).ux;
+const L = (x: string) => localizePath(x, lang);
+const d = await db(Astro.locals);
+const m = d ? await getMember(d, Number(Astro.params.id)) : null;
+const gone = !m || m.status !== 'active';
+if (gone) Astro.response.status = 404;
+const g = m ? gradeOf(m.points) : null;
+const [badges, posts] = d && m && !gone ? await Promise.all([badgesOf(d, m.id), listPosts(d, { memberId: m.id, size: 20 })]) : [[], { rows: [] as any[] }];
+const have = new Set((badges as any[]).map((b) => b.badge));
+---
+<Base lang={lang} path={`/member/${Astro.params.id}`} title={gone ? ux.profile.left : fmt(ux.profile.title, { name: m!.nickname })} noindex hideNotice>
+  <section class="section section--tight">
+    <div class="container" style="max-width:820px">
+      {gone ? <p class="muted">{ux.profile.left} <a class="link" href={L('/community')}>{p.nav.community}</a></p> : (
+        <>
+          <div class="card me-card">
+            <div class="me-id">
+              <span class="avatar avatar--lg">{m!.avatar || '🌿'}</span>
+              <div>
+                <h1 class="h2" style="margin:0">{m!.nickname}</h1>
+                <div class="small muted">{g!.icon} {(p.grades as any)[g!.key]} · Lv.{g!.level} · {m!.points.toLocaleString()} {p.me.points} · {fmt(ux.profile.joined, { d: fmtDate(m!.created_at.slice(0, 10), lang) })}</div>
+              </div>
+            </div>
+            {m!.bio && <p style="margin:14px 0 0;white-space:pre-wrap">{m!.bio}</p>}
+          </div>
+          {have.size > 0 && (
+            <div class="card" style="margin-top:18px">
+              <h2 class="h3">{ux.profile.badges} <span class="muted small">{have.size}</span></h2>
+              <div class="chips">{BADGES.filter((b) => have.has(b.key)).map((b) => <span class="chip" title={(p.badges as any)[b.key].desc}>{b.icon} {(p.badges as any)[b.key].name}</span>)}</div>
+            </div>
+          )}
+          <div class="card" style="margin-top:18px">
+            <h2 class="h3">{ux.profile.posts}</h2>
+            {posts.rows.length === 0 ? <p class="muted small">{ux.profile.noPosts}</p> : <PostList lang={lang} rows={posts.rows} showExcerpt={false} />}
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+</Base>

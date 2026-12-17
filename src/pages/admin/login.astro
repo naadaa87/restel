@@ -3,6 +3,7 @@ export const prerender = false;
 import Portal from '@/layouts/Portal.astro';
 import { adminCredsOk, signSession, setCookieHeader, cookieName, sameOrigin } from '@/lib/auth';
 import { str, flash } from '@/lib/portal';
+import { db, tooMany, hit, clientIp } from '@/lib/db';
 
 const env = (Astro.locals as any).runtime?.env || {};
 if ((Astro.locals as any).admin) return Astro.redirect('/admin');
@@ -10,9 +11,11 @@ let { msg, err } = flash(Astro.url);
 if (Astro.request.method === 'POST') {
   const fd = await Astro.request.formData();
   const r = adminCredsOk(env, str(fd, 'email'), str(fd, 'password'));
+  const rd = await db(Astro.locals); const ip = clientIp(Astro.request);
   if (!sameOrigin(Astro.request)) err = '잘못된 요청입니다.';
+  else if (rd && (await tooMany(rd, 'alogin-ip', ip, 8, 900))) err = '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해 주세요.';
   else if (r.reason) err = r.reason;
-  else if (!r.ok) err = '이메일 또는 비밀번호가 맞지 않습니다.';
+  else if (!r.ok) { err = '이메일 또는 비밀번호가 맞지 않습니다.'; if (rd) await hit(rd, 'alogin-ip', ip); }
   else {
     const token = await signSession(env, { t: 'admin', email: env.ADMIN_EMAIL, exp: Date.now() + 12 * 3600 * 1000 });
     return new Response(null, { status: 303, headers: { Location: '/admin', 'Set-Cookie': setCookieHeader(cookieName('admin'), token, 12 * 3600, Astro.url.protocol === 'https:') } });
