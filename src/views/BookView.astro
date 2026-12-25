@@ -11,6 +11,9 @@ const { lang, space: s, result, preselect, turnstileSiteKey } = Astro.props;
 const t = getDict(lang);
 const L = (p: string) => localizePath(p, lang);
 const v = result?.values || {};
+// Only pre-fill a valid count on the first request. Server-side booking validation still applies.
+const queryCount = Number(Astro.url.searchParams.get('people'));
+const initialCount = Number.isInteger(queryCount) && queryCount >= 1 && queryCount <= s.capacityMax ? queryCount : s.capacityBase;
 const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const maxDate = new Date(Date.now() + 60 * 86400 * 1000).toISOString().slice(0, 10);
 const sessions = s.sessions.map((x) => ({ ...x, label: (t.sessions.items as any)[x.code]?.name || x.customName || x.code, ko: (t.sessions.items as any)[x.code]?.ko || '' }));
@@ -47,7 +50,7 @@ const pricing = Object.fromEntries(s.sessions.map((x) => [x.code, { wd: x.priceW
           </div>
           <div class="form__row">
             <div class="field"><label for="people">{t.book.people} <span class="req">*</span></label>
-              <select id="people" name="people">{Array.from({ length: s.capacityMax }, (_, i) => i + 1).map((n) => <option value={n} selected={Number(v.people || s.capacityBase) === n}>{fmt(t.common.people, { n })}</option>)}</select>
+              <select id="people" name="people">{Array.from({ length: s.capacityMax }, (_, i) => i + 1).map((n) => <option value={n} selected={Number(v.people || initialCount) === n}>{fmt(t.common.people, { n })}</option>)}</select>
             </div>
             <div class="field"><label for="lang">{t.book.lang}</label>
               <select id="lang" name="lang">{localeList.map((l) => <option value={l.code} selected={(v.lang || lang) === l.code}>{l.native}</option>)}</select>

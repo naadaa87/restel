@@ -1,0 +1,39 @@
+@font-face {
+  font-family: RestelSerif;
+  src: url(/restel/type/myeongjo.woff) format("woff");
+  font-display: swap;
+}
+@font-face {
+  font-family: RestelSans;
+  src: url(/restel/type/sans.woff) format("woff");
+  font-display: swap;
+}
+@font-face {
+  font-family: RestelSans;
+  src: url(/restel/type/medium.woff) format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url(/restel/type/dm.woff) format("woff");
+  font-display: swap;
+}
+
+.rt-eyeline {
+  font:
+    500 0.8125rem/1.5 DM,
+    sans-serif;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: #386456;
+}
+html[lang="ko"] body {
+  --font-serif: RestelSerif, "Noto Serif KR", Batang, serif;
+}
+html[lang="ko"] .h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.052em;
+  line-height: 1.4;
+}

@@ -1,0 +1,12 @@
+---
+import Base from '@/layouts/Base.astro';
+import RestExperience from '@/components/RestExperience.astro';
+
+export function getStaticPaths(){
+ return ['quiet','nature','focus','senses'].map(p=>({id:p,title:'마음에 드는 장면 고르기',desc:'나에게 어울리는 쉼을 골라 보세요.',pic:'pine'})).map(item=>({params:{slug:item.id},props:item}));
+}
+const {id,title,desc,pic}=Astro.props;
+---
+<Base lang="ko" path={'/match/'+id} title={title} description={desc} image={'/restel/images/'+pic+'.webp'} locales={['ko']} hideNotice noindex>
+ <RestExperience route="match" slug={id}/>
+</Base>

@@ -1,0 +1,10 @@
+---
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import RestExperience from '@/components/RestExperience.astro';
+import { publishedPartners } from '@/restel/partners';
+const partners=await publishedPartners(Astro.locals);
+---
+<Base lang="ko" path="/explore" title="공간 찾기" description="지역과 테마, 이용 시간과 인원으로 휴식 공간을 찾고 프로그램을 살펴보세요." locales={['ko']} langFallback="/spaces" hideNotice noindex={!!Astro.url.search}>
+  <RestExperience route="spaces" partners={partners} />
+</Base>

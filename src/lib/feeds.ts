@@ -1,3 +1,4 @@
+import { programs,articles as restStories } from '@/restel/catalog.js';
 // RSS(네이버 서치어드바이저 RSS 제출용)와 사이트맵·IndexNow가 함께 쓰는 주소 목록
 import { site, locales, defaultLocale, type Locale } from '@/config/site';
 import { localizePath, localeMeta, getDict } from '@/i18n';
@@ -54,6 +55,8 @@ export async function contentEntries(): Promise<SitemapEntry[]> {
     priority: p === '/' ? '1.0' : ['/sessions', '/krest', '/journal'].includes(p) ? '0.8' : ['/terms', '/privacy', '/refund'].includes(p) ? '0.3' : '0.7',
   }));
   for (const p of PLATFORM_PATHS) out.push({ path: p, locales: PLATFORM_LANGS, lastmod: today, changefreq: p.startsWith('/community') || p === '/ranking' ? 'daily' : 'monthly', priority: p.startsWith('/theme') || p === '/glossary' ? '0.8' : '0.6' });
+  const editorial = ['/explore','/greeting','/programs','/sound','/match',...programs.map(p=>'/programs/'+p.id),...restStories.map(a=>'/stories/'+a[0])];
+  for (const path of editorial) out.push({path, locales:['ko'],lastmod:today,changefreq:'monthly',priority:'0.7'});
   const bySlug = new Map<string, { locales: Locale[]; lastmod: string; image: string }>();
   for (const a of await allArticles()) {
     const cur = bySlug.get(a.slug) || { locales: [], lastmod: '1970-01-01', image: a.data.hero };

@@ -11,58 +11,74 @@ const pf = getPlatform(lang);
 const L = (p: string) => localizePath(p, lang);
 const year = new Date().getFullYear();
 const biz = site.business;
+const ko = lang === 'ko';
 ---
 <footer class="footer">
-  <div class="container">
+  <div class="footer__inner">
     <div class="footer__grid">
-      <div>
-        <a class="logo" href={L('/')}><img src="/brand/logo-full.webp" alt="RESTEL" width="86" height="28" /></a>
-        <p style="margin-top:14px;max-width:420px">{t.footer.about}</p>
-        <p class="small muted">{t.common.kstNote}</p>
+      <div class="footer__brand">
+        <a class="logo" href={L('/')}><img src="/brand/signature-cream.svg" alt="Restel" width="148" height="38" /></a>
+        <p>{ko ? '취향으로 찾는 휴식 공간' : t.footer.about}</p>
+        <p class="footer__note">{t.common.kstNote}</p>
       </div>
       <div>
-        <h4>{t.footer.links}</h4>
+        <h4>{ko ? '레스텔' : t.footer.links}</h4>
         <ul>
-          <li><a href={L('/about')}>{t.nav.about}</a></li>
-          <li><a href={L('/spaces')}>{pf.nav.find}</a></li>
-          <li>{THEMES.map((k, i) => <>{i > 0 && ' · '}<a href={L(`/theme/${k}`)}>{(pf.themes as any)[k].name}</a></>)}</li>
-          <li><a href={L('/stay')}>{t.nav.stay}</a></li>
-          <li><a href={L('/sessions')}>{t.nav.sessions}</a></li>
+          <li><a href={L('/about')}>{ko ? '브랜드 소개' : t.nav.about}</a></li>
+          {ko && <li><a href="/greeting">대표 인사말</a></li>}
+          <li><a href={ko ? '/explore' : L('/spaces')}>{pf.nav.find}</a></li>
+          {ko && <li><a href="/programs">쉼 프로그램</a></li>}
+          {ko && <li><a href="/sound">사운드룸</a></li>}
+          <li><a href={L('/journal')}>{ko ? '저널' : t.nav.journal}</a></li>
           <li><a href={L('/krest')}>{t.nav.krest}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>{ko ? '공간 이용' : t.nav.spaces}</h4>
+        <ul>
+          {ko && <li><a href="/spaces">등록 공간 전체</a></li>}
           <li><a href={L('/guide')}>{t.nav.guide}</a></li>
-          <li><a href={L('/journal')}>{t.nav.journal}</a></li>
-          <li><a href={L('/help')}>{(pf as any).ux.nav.help}</a> · <a href={L('/faq')}>{t.nav.faq}</a> · <a href={L('/search')}>{(pf as any).ux.nav.search}</a></li>
-          <li><a href={L('/glossary')}>{pf.nav.glossary}</a></li>
-          <li><a href={L('/community')}>{pf.nav.community}</a> · <a href={L('/ranking')}>{pf.nav.ranking}</a></li>
+          <li><a href={L('/sessions')}>{t.nav.sessions}</a></li>
+          <li><a href={L('/book/sinchon')}>{ko ? '신촌점 예약 요청' : t.nav.book}</a></li>
           <li><a href={L('/my')}>{t.nav.myRequest}</a></li>
+          {ko && <li><a href="/saved">저장한 목록</a></li>}
+          <li><a href={L('/stay')}>{ko ? '스테이 오픈 알림' : t.nav.stay}</a></li>
         </ul>
       </div>
       <div>
-        <h4>{t.footer.legal}</h4>
+        <h4>{ko ? '함께하기' : pf.nav.community}</h4>
         <ul>
-          <li><a href={L('/terms')}>{t.legal.termsTitle}</a></li>
-          <li><a href={L('/privacy')}>{t.legal.privacyTitle}</a></li>
-          <li><a href={L('/refund')}>{t.legal.refundTitle}</a></li>
+          <li><a href={L('/community')}>{pf.nav.community}</a></li>
+          <li><a href={L('/ranking')}>{pf.nav.ranking}</a></li>
+          <li><a href={L('/glossary')}>{pf.nav.glossary}</a></li>
           <li><a href={L('/hosts')}>{t.nav.hosts}</a></li>
-          <li><a href="/host/login">{t.footer.hostPortal}</a></li>
-          <li><a href="/admin/login" rel="nofollow">{t.footer.admin}</a></li>
+          <li><a href="/host/login">{ko ? '호스트 센터' : t.footer.hostPortal}</a></li>
         </ul>
       </div>
-      <div>
-        <h4>{t.footer.contact}</h4>
+      <div class="footer__support">
+        <h4>{ko ? '고객 지원' : t.footer.contact}</h4>
         <ul>
-          <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
-          <li><a href={`tel:${site.contact.phone.replace(/-/g, '')}`}>{site.contact.phone}</a></li>
+          <li><a href={L('/help')}>{(pf as any).ux.nav.help}</a></li>
+          <li><a href={L('/faq')}>{t.nav.faq}</a></li>
+          <li><a href={L('/search')}>{(pf as any).ux.nav.search}</a></li>
+          <li><a href={L('/contact')}>{ko ? '이용 문의' : t.nav.contact}</a></li>
           <li><a href={site.contact.kakao} target="_blank" rel="noopener">KakaoTalk</a></li>
-          <li><a href={L('/contact')}>{t.nav.contact}</a></li>
+          <li><a href={`tel:${site.contact.phone.replace(/-/g, '')}`}>{site.contact.phone}</a></li>
+          <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
         </ul>
-        <div data-biz hidden={!(biz.company || biz.regNo)}>
-          <h4 style="margin-top:18px">{t.footer.business}</h4>
-          <p class="small muted" data-biz-line>{[biz.company, biz.ceo, biz.regNo && `사업자등록번호 ${biz.regNo}`, biz.mailOrderNo && `통신판매업신고 ${biz.mailOrderNo}`, biz.address].filter(Boolean).join(' · ')}</p>
-        </div>
       </div>
     </div>
-    <p class="small muted footer__broker">{(pf as any).ux.broker}</p>
+    <nav class="footer__themes" aria-label={pf.home.themeTitle}>
+      {THEMES.map((k) => <a href={L(`/theme/${k}`)}>{(pf.themes as any)[k].name}</a>)}
+    </nav>
+    <div class="footer__info">
+      <div data-biz hidden={!(biz.company || biz.regNo)}>
+        <h4 class="sr-only">{t.footer.business}</h4>
+        <p data-biz-line>{[biz.company, biz.ceo, biz.regNo && `사업자등록번호 ${biz.regNo}`, biz.mailOrderNo && `통신판매업신고 ${biz.mailOrderNo}`, biz.address].filter(Boolean).join(' · ')}</p>
+      </div>
+      <p>{t.common.notLodging}</p>
+      <p>{(pf as any).ux.broker}</p>
+    </div>
     <script is:inline>
       // 관리자 설정에 입력한 사업자 표시를 하단에 채운다(10분 캐시)
       (function () {
@@ -78,7 +94,12 @@ const biz = site.business;
     </script>
     <div class="footer__bottom">
       <span>{fmt(t.footer.copyright, { year })}</span>
-      <span>{t.common.notLodging}</span>
+      <nav aria-label={t.footer.legal}>
+        <a href={L('/terms')}>{t.legal.termsTitle}</a>
+        <a href={L('/privacy')}><strong>{t.legal.privacyTitle}</strong></a>
+        <a href={L('/refund')}>{t.legal.refundTitle}</a>
+        <a href="/admin/login" rel="nofollow">{t.footer.admin}</a>
+      </nav>
     </div>
   </div>
 </footer>

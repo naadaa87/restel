@@ -1,4 +1,5 @@
 ---
+import RestExperience from '@/components/RestExperience.astro';
 import Base from '@/layouts/Base.astro';
 import JournalStrip from '@/components/JournalStrip.astro';
 import SessionCard from '@/components/SessionCard.astro';
@@ -16,6 +17,7 @@ interface Props { lang: Locale; space: SpaceView; social?: any; me?: { id: numbe
 const { lang, space: s, social = null, me = null, flash = { ok: '', e: '' }, turnstileSiteKey = '', hostInfo = null } = Astro.props;
 const ux = (getPlatform(lang) as any).ux;
 const p = getPlatform(lang);
+const flagshipStory = lang === 'ko' && s.slug === 'sinchon';
 const isStay = s.kind === 'stay';
 const myReview = me && social ? social.reviews.find((x: any) => x.member_id === me.id) : null;
 const t = getDict(lang);
@@ -48,8 +50,12 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   { '@type': 'ListItem', position: 3, name: s.name, item: site.url + L(path) },
 ] };
 ---
-<Base lang={lang} path={path} title={`${s.name} — ${s.region}`} fullTitle={seo.fullTitle} description={seo.description || `${s.tagline}. ${s.description[0] || ''}`.slice(0, 300)} keywords={seo.keywords} image={photo} jsonLd={[ld, crumbs]} hideNotice={isStay}>
-  <section class="section section--tight">
+<Base lang={lang} path={path} title={`${s.name} — ${s.region}`} fullTitle={seo.fullTitle} description={seo.description || `${s.tagline}. ${s.description[0] || ''}`.slice(0, 300)} keywords={seo.keywords} image={photo} jsonLd={[ld, crumbs]} hideNotice={isStay || flagshipStory}>
+  {flagshipStory ? (<>
+    {flash.ok === 'review' && <div class="alert alert--ok">{p.space.reviewSaved}</div>}
+    {flash.e === 'short' && <div class="alert alert--error">{p.space.reviewShort}</div>}
+    <RestExperience route="space" slug="sinchon" />
+  </>) : (<section class="section section--tight">
     <div class="container">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
         <span class={`badge ${isStay ? 'badge--coral' : 'badge--sage'}`}>{(p.kinds as any)[s.kind].name}</span>
@@ -73,7 +79,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
       )}
       <p class="small muted" style="margin-top:8px">{t.space.photosNote}</p>
     </div>
-  </section>
+  </section>)}
   <section class="section section--tight">
     <div class="container detail">
       <div>

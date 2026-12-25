@@ -1,17 +1,23 @@
 ---
 import type { Locale } from '@/config/site';
-import { getDict, localizePath, localeList, stripLang } from '@/i18n';
+import { getDict, localizePath, localeList } from '@/i18n';
 import { getPlatform } from '@/lib/platform';
 
 interface Props { lang: Locale; path: string; locales?: Locale[]; fallback?: string }
 const { lang, path, locales: only, fallback } = Astro.props;
-// 이 페이지가 없는 언어를 고르면 fallback 경로(예: 저널 목록)로 보낸다
-const hrefFor = (code: Locale) => (!only || only.includes(code) ? localizePath(path, code) : localizePath(fallback || '/', code));
+const hrefFor = (code: Locale) => localizePath(!only || only.includes(code) ? path : (fallback || '/'), code);
 const t = getDict(lang);
 const pf = getPlatform(lang);
+const ux = (pf as any).ux;
 const L = (p: string) => localizePath(p, lang);
-// 상단 메뉴(플랫폼 중심). 세션·K-REST·FAQ 등은 모바일 메뉴와 하단에 둔다
-const items = [
+const ko = lang === 'ko';
+type NavItem = { href: string; label: string; related?: string[] };
+const items: NavItem[] = ko ? [
+  { href: '/explore', label: '공간 찾기', related: ['/inspiration', '/spaces', '/theme'] },
+  { href: '/programs', label: '쉼 프로그램', related: ['/match'] },
+  { href: '/sound', label: '사운드룸' },
+  { href: '/journal', label: '저널', related: ['/stories'] },
+] : [
   { href: '/about', label: t.nav.about },
   { href: '/spaces', label: pf.nav.find },
   { href: '/stay', label: t.nav.stay },
@@ -19,74 +25,191 @@ const items = [
   { href: '/community', label: pf.nav.community },
   { href: '/hosts', label: t.nav.hosts },
 ];
+const about = [
+  { href: '/about', label: '브랜드 소개' },
+  { href: '/greeting', label: '대표 인사말' },
+];
 const more = [
+  ...(ko ? [
+    { href: '/spaces', label: '등록 공간 전체' },
+    { href: '/stay', label: t.nav.stay },
+    { href: '/community', label: pf.nav.community },
+    { href: '/saved', label: '저장한 목록' },
+  ] : []),
   { href: '/sessions', label: t.nav.sessions },
   { href: '/krest', label: t.nav.krest },
   { href: '/ranking', label: pf.nav.ranking },
   { href: '/glossary', label: pf.nav.glossary },
   { href: '/faq', label: t.nav.faq },
   { href: '/guide', label: t.nav.guide },
-  { href: '/help', label: (pf as any).ux.nav.help },
+  { href: '/help', label: ux.nav.help },
+  { href: '/contact', label: t.nav.contact },
 ];
-const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href + '/'));
-const current = localeList.find((l) => l.code === lang)!;
+const at = (href: string) => path === href || path.startsWith(href + '/');
+const current = ({href, related}: NavItem) => path === href ? 'page' : (at(href) || related?.some(at)) ? 'location' : undefined;
+const currentLanguage = localeList.find((l) => l.code === lang)!;
 ---
 <header class="header">
-  <div class="container header__inner">
-    <a class="logo" href={L('/')} aria-label="RESTEL">
-      <img src="/brand/logo-mark.webp" alt="" width="60" height="34" />
-      <span>RESTEL</span>
+  <div class="header__inner">
+    <a class="logo" href={L('/')} aria-label={`RESTEL · ${t.nav.home}`}>
+      <img src="/brand/signature-pine.svg" alt="Restel" width="132" height="34" />
     </a>
-    <nav class="nav" aria-label="Primary">
-      {items.map((it) => <a href={L(it.href)} aria-current={isActive(it.href) ? 'page' : undefined}>{it.label}</a>)}
+    <nav class="nav" aria-label={ko ? '주요 메뉴' : 'Primary'}>
+      {items.map((item) => <a href={L(item.href)} aria-current={current(item)}>{item.label}</a>)}
+      {ko && <details class="brand-nav">
+        <summary class:list={{'is-current': about.some(item => at(item.href))}}>
+          레스텔 소개
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </summary>
+        <div class="brand-nav__menu">
+          {about.map((item) => <a href={item.href} aria-current={current(item)}>{item.label}</a>)}
+        </div>
+      </details>}
     </nav>
     <div class="header__actions">
+      {ko && <a href="/hosts" class="nav-host-link" aria-current={at('/hosts') ? 'page' : undefined}>호스트 입점</a>}
+      <a class="icon-link header-search" href={L('/search')} aria-label={ux.nav.search} title={ux.nav.search} data-track="header-search">
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+      </a>
+      {ko && <a class="icon-link saved-link" href="/saved" aria-label="저장한 목록" title="저장한 목록" aria-current={at('/saved') ? 'page' : undefined}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C6.3 16.5 2 13 2 8.6 2 2.8 9.1 1.1 12 6c2.9-4.9 10-3.2 10 2.6 0 4.4-4.3 7.9-10 12.4Z"/></svg>
+        <i data-saves-dot hidden></i>
+      </a>}
+      <a class="icon-link notif-link" href={L('/me/notifications')} aria-label={ux.nav.notifications} title={ux.nav.notifications} data-notif hidden>
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <i data-notif-dot hidden></i>
+      </a>
+      <a class="member-link icon-link" href={L('/login')} data-member-link data-me={L('/me')} data-track="header-member" aria-label={pf.nav.login} title={pf.nav.login}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.2"/><path d="M4 21c0-5 3.7-8 8-8s8 3 8 8"/></svg>
+      </a>
       <details class="lang">
-        <summary class="lang__btn" aria-label={t.nav.language}>🌐 {current.native}</summary>
+        <summary class="icon-link lang__btn" aria-label={t.nav.language + ' · ' + currentLanguage.native} title={t.nav.language}>
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+        </summary>
         <div class="lang__menu">
           {localeList.map((l) => <a href={hrefFor(l.code)} hreflang={l.hreflang} lang={l.htmlLang} aria-current={l.code === lang ? 'true' : undefined}><span>{l.native}</span><span class="muted small">{l.code.toUpperCase()}</span></a>)}
         </div>
       </details>
-      <a class="icon-link" href={L('/search')} aria-label={(pf as any).ux.nav.search} title={(pf as any).ux.nav.search} data-track="header-search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
-      <a class="icon-link notif-link" href={L('/me/notifications')} aria-label={(pf as any).ux.nav.notifications} title={(pf as any).ux.nav.notifications} data-notif hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i data-notif-dot hidden></i></a>
-      <a class="member-link" href={L('/login')} data-member-link data-me={L('/me')} data-track="header-member">{pf.nav.login}</a>
-      <a class="btn btn--primary btn--sm" href={L('/book/sinchon')}>{t.nav.book}</a>
-      <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mobile-nav">{t.nav.menu}</button>
+      {!ko && <a class="btn btn--primary btn--sm" href={L('/book/sinchon')}>{t.nav.book}</a>}
+      <button class="menu-btn icon-link" id="menu-btn" type="button" aria-label={ko ? '전체 메뉴' : t.nav.menu} title={t.nav.menu} aria-expanded="false" aria-controls="mobile-nav">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
     </div>
   </div>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
-    {items.map((it) => <a href={L(it.href)}>{it.label}</a>)}
-    <form method="get" action={L('/search')} class="search-form search-form--nav" role="search"><input type="search" name="q" placeholder={(pf as any).ux.search.ph} aria-label={(pf as any).ux.nav.search} minlength="2" maxlength="60" /><button class="btn btn--ghost btn--sm" type="submit">{(pf as any).ux.search.btn}</button></form>
-    {more.map((it) => <a href={L(it.href)}>{it.label}</a>)}
-    <a href={L('/login')} data-member-link data-me={L('/me')} style="font-weight:700">{pf.nav.login} · {pf.nav.signup}</a>
-    <a href={L('/book/sinchon')} style="color:var(--coral-dark);font-weight:700">{t.nav.book}</a>
-    <a href={L('/my')}>{t.nav.myRequest}</a>
-    <a href="/host/login">{t.nav.hostLogin}</a>
+  <nav class="mobile-nav" id="mobile-nav" aria-label={ko ? '전체 메뉴' : t.nav.menu} hidden>
+    <form method="get" action={L('/search')} class="search-form search-form--nav" role="search">
+      <input type="search" name="q" placeholder={ux.search.ph} aria-label={ux.nav.search} minlength="2" maxlength="60" />
+      <button class="btn btn--ghost btn--sm" type="submit">{ux.search.btn}</button>
+    </form>
+    <div class="mobile-nav__primary">
+      {items.map((item) => <a href={L(item.href)} aria-current={current(item)}>{item.label}</a>)}
+      {ko && <a href="/hosts" aria-current={at('/hosts') ? 'page' : undefined}>호스트 입점</a>}
+    </div>
+    {ko && <details class="mobile-nav__about" open>
+      <summary>레스텔 소개<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+      <div>{about.map((item) => <a href={item.href} aria-current={current(item)}>{item.label}</a>)}</div>
+    </details>}
+    <div class="mobile-nav__user">
+      <a href={L('/login')} data-member-link data-me={L('/me')}>{pf.nav.login} · {pf.nav.signup}</a>
+      <a href={L('/my')}>{t.nav.myRequest}</a>
+      <a class="btn btn--primary btn--sm" href={L('/book/sinchon')}>{ko ? '신촌점 예약 요청' : t.nav.book}</a>
+      <a href="/host/login">{t.nav.hostLogin}</a>
+    </div>
+    <div class="mobile-nav__more">{more.map((item) => <a href={L(item.href)}>{item.label}</a>)}</div>
   </nav>
 </header>
 <script is:inline>
-  (function () {
-    var btn = document.getElementById('menu-btn'); var nav = document.getElementById('mobile-nav');
-    // 로그인 상태 표시: 표시용 쿠키(restel_mn)에 닉네임이 있으면 '로그인' 대신 닉네임 → 마이 페이지
-    try { var mm = document.cookie.match(/(?:^|;\s*)restel_mn=([^;]*)/); if (mm && mm[1]) { var nick = decodeURIComponent(mm[1]); document.querySelectorAll('[data-member-link]').forEach(function (a) { a.textContent = '🌿 ' + (nick.length > 10 ? nick.slice(0, 10) + '…' : nick); a.setAttribute('href', a.getAttribute('data-me')); a.classList.add('is-in'); }); var nl = document.querySelector('[data-notif]'); if (nl) { nl.hidden = false; fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.n > 0) { var dot = nl.querySelector('[data-notif-dot]'); if (dot) { dot.hidden = false; dot.textContent = j.n > 9 ? '9+' : String(j.n); } } }).catch(function () {}); } } } catch (e) {}
-    if (btn && nav) btn.addEventListener('click', function () { var open = nav.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); });
-    document.addEventListener('click', function (e) { document.querySelectorAll('details.lang[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
-    // 메뉴 글자가 긴 언어(러시아어·독일어 등)는 넓은 화면에서도 한 줄에 다 들어가지 않을 수 있어, 넘치면 메뉴 버튼으로 접는다
-    var header = document.querySelector('.header'); var inner = header && header.querySelector('.header__inner'); var main = header && header.querySelector('.nav');
-    function tight() {
-      var logo = inner.querySelector('.logo'); var acts = inner.querySelector('.header__actions');
-      var n = main.getBoundingClientRect(); var lg = logo ? logo.getBoundingClientRect() : null; var ac = acts ? acts.getBoundingClientRect() : null;
-      return (lg && n.left - lg.right < 16) || (ac && ac.left - n.right < 16) || inner.scrollWidth > inner.clientWidth + 1;
+  (() => {
+    const header = document.querySelector('.header');
+    const inner = header.querySelector('.header__inner');
+    const primary = header.querySelector('.nav');
+    const button = header.querySelector('#menu-btn');
+    const menu = header.querySelector('#mobile-nav');
+    const brand = header.querySelector('.brand-nav');
+    const drops = [...header.querySelectorAll('.lang, .brand-nav')];
+    function toggleMenu(open) {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      if (open) menu.scrollTop = 0;
     }
-    function fit() {
-      if (!header || !inner || !main) return;
+    function closeExcept(el) {
+      drops.forEach(d => { if (!d.contains(el)) d.open = false; });
+      if (!menu.contains(el) && !button.contains(el)) toggleMenu(false);
+    }
+    button.addEventListener('click', () => toggleMenu(menu.hidden));
+    document.addEventListener('click', e => closeExcept(e.target));
+    document.addEventListener('focusin', e => closeExcept(e.target));
+    header.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!menu.hidden) { toggleMenu(false); button.focus(); return; }
+      const open = drops.find(d => d.open);
+      if (open) { open.open = false; open.querySelector('summary').focus(); }
+    });
+    if (brand) {
+      let hovering = false;
+      brand.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse' || brand.open || !menu.hidden) return;
+        hovering = true;
+        closeExcept(brand);
+        brand.open = true;
+      });
+      brand.querySelector('summary').addEventListener('click', e => {
+        if (hovering && e.detail > 0 && brand.open) e.preventDefault();
+        hovering = false;
+      });
+      brand.addEventListener('pointerleave', () => {
+        if (hovering && !brand.contains(document.activeElement)) brand.open = false;
+        hovering = false;
+      });
+    }
+    // 번역문과 글꼴에 따라 폭이 달라져도 메뉴가 잘리지 않게 한다.
+    const fit = () => {
       header.classList.remove('header--dense', 'header--compact');
-      if (getComputedStyle(main).display === 'none') return;
-      if (!tight()) return;
-      header.classList.add('header--dense'); // 먼저 글자·간격을 줄여 보고
-      if (tight()) header.classList.add('header--compact'); // 그래도 넘치면 메뉴 버튼으로 접는다
+      if (!primary.offsetWidth) return;
+      if (inner.scrollWidth > inner.clientWidth + 1) header.classList.add('header--dense');
+      if (inner.scrollWidth > inner.clientWidth + 1) header.classList.add('header--compact');
+    };
+    try {
+      const match = document.cookie.match(/(?:^|;\s*)restel_mn=([^;]*)/);
+      if (match && match[1]) {
+        const nick = decodeURIComponent(match[1]);
+        header.querySelectorAll('[data-member-link]').forEach(a => {
+          if (a.classList.contains('icon-link')) {
+            a.title = nick;
+            a.setAttribute('aria-label', nick);
+          } else {
+            a.textContent = nick.length > 10 ? nick.slice(0, 10) + '…' : nick;
+          }
+          a.href = a.dataset.me;
+          a.classList.add('is-in');
+        });
+        const alertLink = header.querySelector('[data-notif]');
+        alertLink.hidden = false;
+        fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
+          if (j && j.n > 0) {
+            const dot = alertLink.querySelector('[data-notif-dot]');
+            dot.hidden = false;
+            dot.textContent = j.n > 9 ? '9+' : String(j.n);
+            alertLink.setAttribute('aria-label', alertLink.title + ' (' + j.n + ')');
+          }
+        }).catch(() => {});
+      }
+    } catch {}
+    const savedDot = header.querySelector('[data-saves-dot]');
+    if (savedDot) {
+      const sync = () => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('restel.collection.2') || '[]');
+          savedDot.hidden = !Array.isArray(saved) || !saved.length;
+        } catch { savedDot.hidden = true; }
+      };
+      sync();
+      window.addEventListener('storage', sync);
+      window.addEventListener('pageshow', sync);
     }
-    fit(); window.addEventListener('resize', fit);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    fit();
+    window.addEventListener('resize', fit);
+    if (document.fonts) document.fonts.ready.then(fit);
   })();
 </script>

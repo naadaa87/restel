@@ -1,4 +1,35 @@
 ---
-import View from '@/views/HomeView.astro';
+export const prerender = false;
+import Base from '@/layouts/Base.astro';
+import RestExperience from '@/components/RestExperience.astro';
+import { site } from '@/config/site';
+import { pageSeo } from '@/lib/seo';
+import { getDict, localizePath } from '@/i18n';
+import { flagships } from '@/data/flagship';
+import { flagshipToView } from '@/lib/spaces';
+import { getPlatform, THEMES } from '@/lib/platform';
+import { publishedPartners } from '@/restel/partners';
+const lang = 'ko' as const;
+const partners=await publishedPartners(Astro.locals);
+const t = getDict(lang);
+const seo = pageSeo(t, 'home');
+const p = getPlatform(lang);
+const term = p.glossary.terms[0];
+// '레스텔'이라는 개념 정의(검색·AI 답변용)
+const termLd = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: term.term, alternateName: ['Restel', '레스텔', 'RESTEL'], description: term.def, url: site.url + localizePath('/glossary', lang) + '#term-1', inDefinedTermSet: site.url + localizePath('/glossary', lang) };
+const themeLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: p.home.themeTitle, itemListElement: THEMES.map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: (p.themes as any)[k].name, url: site.url + localizePath(`/theme/${k}`, lang) })) };
+const L = (p: string) => localizePath(p, lang);
+const flagship = flagshipToView(flagships[0], lang);
+const bizLd = {
+  '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': site.url + '/spaces/sinchon',
+  name: flagship.name, image: site.url + flagship.photos[0].src, url: site.url + L('/spaces/sinchon'),
+  description: flagship.tagline, knowsLanguage: ['ko', 'en'], telephone: site.contact.phone, email: site.contact.email, priceRange: '₩₩',
+  address: { '@type': 'PostalAddress', addressLocality: 'Seodaemun-gu', addressRegion: 'Seoul', addressCountry: 'KR' },
+  geo: { '@type': 'GeoCoordinates', latitude: flagship.lat, longitude: flagship.lng },
+  openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '07:00', closes: '23:59' }],
+};
 ---
-<View lang="ko" />
+<Base lang="ko" path="/" fullTitle="레스텔 RESTEL | 취향으로 찾는 시간제 휴식 공간" description="한 시간의 낮잠, 한 잔의 차, 숲을 듣는 명상. 쉬는 방법과 시간을 고르고 나에게 맞는 공간을 찾아보세요. 신촌 직영점 예약과 호스트 입점 안내." keywords={seo.keywords} hideNotice jsonLd={[bizLd,termLd,themeLd]}>
+  <link slot="head" rel="preload" as="image" href="/restel/images/tea-main.webp" />
+  <RestExperience route="home" partners={partners} />
+</Base>

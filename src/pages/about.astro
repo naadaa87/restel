@@ -1,4 +1,107 @@
 ---
-import View from '@/views/AboutView.astro';
+import Base from '@/layouts/Base.astro';
+import StoryNav from '@/components/StoryNav.astro';
+import { site } from '@/config/site';
+const description='호텔, 모텔, 호스텔에 이어 우리가 제안하는 네 번째 텔, 레스텔. 차 한 잔, 명상, 음악과 함께 나만의 시간을 보낼 수 있는 휴식 공간대여 플랫폼입니다.';
+const aboutLd={'@context':'https://schema.org','@type':'AboutPage',name:'레스텔 브랜드 소개',description,url:site.url+'/about',about:{'@type':'DefinedTerm',name:'레스텔',alternateName:'RESTEL',description:'원하는 시간만큼 빌려 쉬고, 그 공간에 어울리는 활동을 즐길 수 있는 곳을 이르는 브랜드 이름'}};
+const scenes=[
+ ['한 잔 더 우릴 시간','다실','같은 찻잎에 물을 두 번 붓고 첫 잔과 다음 잔을 나란히 놓습니다. 오늘은 어떤 향이 더 좋을까요?','pour','tea'],
+ ['처음부터 끝까지 한 장','LP 감상실','듣고 싶은 음반을 고릅니다. 다음 곡을 찾던 손을 무릎에 내려놓고 한 면이 끝날 때까지 들어 보세요.','lp-people','record'],
+ ['초록을 들여다보는 오후','온실','잎사귀를 자세히 보면 그 안에도 여러 가지 초록이 있습니다. 색연필 세 자루로 작은 잎 한 장을 그려 봅니다.','drawing','leaf']
+];
 ---
-<View lang="ko" />
+<Base lang="ko" path="/about" title="브랜드 소개" {description} hideNotice jsonLd={[aboutLd]} image="/restel/images/sea-main.webp">
+ <StoryNav current="about"/>
+ <article class="about-restel">
+  <header>
+   <img class="scenery" src="/restel/images/sea-main.webp" alt="바다를 내다보며 책을 펴 둘 수 있는 창가의 모습" fetchpriority="high" width="1920" height="850"/>
+   <div class="brand-inner">
+    <div class="rt-eyeline">Our story</div>
+    <h1>호텔, 모텔, 호스텔.<br/>그리고 레스텔.</h1>
+    <p>오늘은 쉬러, 어디로 갈까요?</p>
+   </div>
+  </header>
+  <section class="definition brand-inner">
+   <div class="name">
+     <img alt="restel" src="/brand/signature-pine.svg" width="294" height="76"/>
+     <div>REST <span>+</span> TEL</div>
+   </div>
+   <div class="body">
+    <h2>쉬러 가는 곳을 부르는 이름</h2>
+    <p>호텔, 모텔, 호스텔. 머무는 방법에 따라 이름이 달라지듯, 오롯이 쉬기 위해 찾아가는 공간에도 이름이 필요하다고 생각했습니다.</p>
+    <p>휴식을 뜻하는 <b>REST</b>와 머무는 곳을 떠올리게 하는 <b>TEL</b>을 붙였습니다. 우리가 제안하는 네 번째 ‘텔’, 레스텔입니다.</p>
+    <p>레스텔에서는 필요한 시간만큼 공간을 빌리고, 그곳에서 해볼 일도 함께 고릅니다. 마루에서 눈을 붙이는 한 시간, 음악을 듣거나 차를 마시는 오후처럼요. 준비한 프로그램을 따라가다 마음이 바뀌면, 그대로 쉬어도 좋습니다.</p>
+    <a class="textlink" href="/greeting">최시준 대표의 인사말 읽기</a>
+   </div>
+  </section>
+  <section class="getting-ready">
+   <div class="brand-inner">
+    <div class="rt-eyeline">Restel programs</div>
+    <h2>공간마다, 다른 쉼을 준비합니다.</h2>
+    <div class="rituals">
+     {scenes.map(([title,kind,copy,pic,slug])=><a href={'/programs/'+slug}>
+      <div><img loading="lazy" src={'/restel/images/'+pic+'.webp'} width="744" height="488" alt={kind+' 프로그램 예시'} /></div>
+      <small>{kind}</small><h3>{title}</h3><p>{copy}</p>
+     </a>)}
+    </div>
+    <p class="fine">호스트와 함께 만들어 갈 공간을 AI 이미지로 담았습니다. 사진을 선택하면 지금 따라 해 볼 수 있는 활동이 열립니다.</p>
+   </div>
+  </section>
+  <section class="brand-inner sinchon">
+   <img src="/images/sinchon/hall.webp" alt="레스텔 신촌 직영점의 마루와 찻자리" loading="lazy" width="1400" height="1050" />
+   <div class="body">
+    <div class="rt-eyeline">Our first space</div>
+    <h2>신촌의 마루에서<br/>당신의 동네까지</h2>
+    <p>첫 직영점에는 한 팀만 쓰는 마루와 테라스가 있습니다. 신촌역에서 걸어서 약 5분. 아침 7시부터 자정까지 원하는 시간대를 골라 쉬어 가세요. 신촌점은 숙박을 제공하지 않습니다.</p>
+    <p>다음 공간은 각자의 방식으로 손님을 맞을 호스트와 함께 만듭니다. 찾아가기 편한지, 방해받지 않고 쉴 수 있는지, 처음 온 사람도 쉽게 즐길 활동이 있는지 살피겠습니다.</p>
+    <div class="links"><a href="/spaces/sinchon" class="btn btn--primary">신촌점 둘러보기</a><a class="textlink" href="/hosts">호스트 입점 안내</a></div>
+   </div>
+  </section>
+ </article>
+</Base>
+<style>
+.about-restel{color:#152e25;letter-spacing:-.025em}
+.brand-inner{width:min(1240px,86%);margin:auto}
+header{min-height:clamp(398px,39vw,710px);isolation:isolate;position:relative;color:white;display:grid}
+header .rt-eyeline{color:white}
+.scenery,header::before{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
+header::before{content:'';background:linear-gradient(90deg,#09161291,transparent 76%);z-index:-1}
+h1,h2,h3{font:400 clamp(2.6rem,4.15vw,5rem)/1.4 RestelSerif,Batang,serif;letter-spacing:-.06em}
+h1{margin:18px 0}
+header p{font-size:clamp(1rem,1.4vw,1.34rem);margin:0}
+h2{font-size:clamp(1.8rem,2.52vw,2.65rem);margin:13px 0 26px}
+.definition,.sinchon{display:grid;grid-template-columns:1fr 1.16fr;align-items:center;gap:10%;padding-block:clamp(84px,8vw,144px)}
+.name{padding:13% 0;text-align:center;border-block:1px solid #dfe7e2}
+.name img{width:65%;margin:auto}
+.name div{margin-top:25px;letter-spacing:.24em;font:400 1.15rem DM,sans-serif;color:#326450;letter-spacing:.24em}
+.name span{color:#8f9576;margin-inline:10px}
+.body p,.rituals p{color:#48574e;font-size:1.06rem;line-height:1.98;margin:0 0 15px}
+.textlink{display:inline-block;border-bottom:1px solid #173f32;color:#173f32;padding:4px 0;margin-top:15px}
+.getting-ready{background:#f3f6ef;padding-block:clamp(76px,6.2vw,116px)}
+.rituals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5vw;margin-top:42px}
+.rituals a div{overflow:hidden;border-radius:11px}
+.rituals img{width:100%;height:auto;aspect-ratio:1.42;object-fit:cover;transition:transform .45s ease}
+.rituals a:hover img{transform:scale(1.04)}
+.rituals small{display:block;font-size:.93rem;color:#496858;margin:21px 0 7px}
+.rituals p{font-size:1rem;margin-top:10px;line-height:1.75}
+.fine{font-size:.91rem;color:#58685f;margin:22px 0 0}
+h3{font-size:clamp(1.3rem,1.63vw,1.66rem);letter-spacing:-.045em}
+.sinchon{grid-template-columns:1.11fr 1fr;gap:7%}
+.sinchon img{width:100%;height:auto;aspect-ratio:1.07;object-fit:cover;border-radius:10px}
+.links{display:flex;align-items:center;gap:24px;margin-top:27px;flex-wrap:wrap}.links .textlink{margin:0}
+@media(max-width:800px){
+ .definition,.sinchon,.rituals{grid-template-columns:1fr;gap:32px}
+ .name{padding:28px 0;border-top:none}
+ .name img{width:min(240px,64%)}
+ .definition,.sinchon,.getting-ready{padding-block:52px}
+ .brand-inner{width:89%}
+ .body p{font-size:1rem}
+ header h1{font-size:clamp(1.85rem,8.5vw,3rem)}
+ h2{font-size:clamp(1.45rem,5.85vw,1.87rem)}
+ .links{gap:14px;font-size:.94rem}
+ .links .btn{padding-inline:16px}
+ .scenery{object-position:68% center}
+ header::before{background:linear-gradient(90deg,#0c20178f,transparent 110%)}
+ .sinchon img{aspect-ratio:1.45}
+}
+</style>

@@ -1,0 +1,12 @@
+---
+import Base from '@/layouts/Base.astro';
+import RestExperience from '@/components/RestExperience.astro';
+import { places } from '@/restel/catalog.js';
+export function getStaticPaths(){
+ return places.filter(p=>!p.live).map(p=>({id:p.id,title:'공간 예시 · '+p.name,desc:p.intro,pic:p.images[0]})).map(item=>({params:{slug:item.id},props:item}));
+}
+const {id,title,desc,pic}=Astro.props;
+---
+<Base lang="ko" path={'/inspiration/'+id} title={title} description={desc} image={'/restel/images/'+pic+'.webp'} locales={['ko']} hideNotice noindex>
+ <RestExperience route="space" slug={id}/>
+</Base>
