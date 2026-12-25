@@ -8,9 +8,9 @@ const d = await db(Astro.locals);
 const { msg, err } = flash(Astro.url);
 const spaces = d ? await listSpacesByHost(d, me.id) : [];
 const files = [
-  { name: 'RESTEL 로고 (가로형, WebP)', href: '/brand/logo-full.webp', note: '밝은 바탕용. 흰색 또는 연한 바탕에 사용' },
-  { name: 'RESTEL 로고 (가로형, PNG)', href: '/brand/logo-full.png', note: '인쇄·문서용' },
-  { name: 'Rt 심볼 (WebP)', href: '/brand/logo-mark.webp', note: '아이콘·스티커용' },
+  { name: 'RESTEL 로고 (가로형, WebP)', href: '/brand/logo-full.webp?v=coral', note: '밝은 바탕용. 흰색 또는 연한 바탕에 사용' },
+  { name: 'RESTEL 로고 (가로형, PNG)', href: '/brand/logo-full.png?v=coral', note: '인쇄·문서용' },
+  { name: 'RESTEL 심볼 (WebP)', href: '/brand/logo-mark.webp?v=coral', note: '아이콘·스티커용' },
   { name: '마스코트 거위 (PNG)', href: '/brand/mascot.png', note: '안내문·SNS 장식용' },
 ];
 ---

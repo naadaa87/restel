@@ -52,7 +52,7 @@ const currentLanguage = localeList.find((l) => l.code === lang)!;
 <header class="header">
   <div class="header__inner">
     <a class="logo" href={L('/')} aria-label={`RESTEL · ${t.nav.home}`}>
-      <img src="/brand/signature-pine.svg" alt="Restel" width="132" height="34" />
+      <img src="/brand/signature-coral.svg" alt="Restel" width="132" height="34" />
     </a>
     <nav class="nav" aria-label={ko ? '주요 메뉴' : 'Primary'}>
       {items.map((item) => <a href={L(item.href)} aria-current={current(item)}>{item.label}</a>)}

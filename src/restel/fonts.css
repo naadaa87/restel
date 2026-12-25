@@ -26,7 +26,7 @@
     sans-serif;
   letter-spacing: 0.19em;
   text-transform: uppercase;
-  color: #386456;
+  color: var(--coral-dark);
 }
 html[lang="ko"] body {
   --font-serif: RestelSerif, "Noto Serif KR", Batang, serif;

@@ -7,8 +7,8 @@ const { current }=Astro.props;
   <a href="/greeting" aria-current={current==='greeting'?'page':undefined}>대표 인사말</a>
 </nav>
 <style>
-nav{border-bottom:1px solid #e6ebe7;display:flex;justify-content:center;gap:42px;background:#fff}
-a{color:#67726b;padding:17px 1px 14px;letter-spacing:-.02em;font-size:.96rem;border-bottom:2px solid transparent}
-a[aria-current]{font-weight:700;color:#173f32;border-color:#173f32}
+nav{border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:42px;background:#fff}
+a{color:var(--gray);padding:17px 1px 14px;letter-spacing:-.02em;font-size:.96rem;border-bottom:2px solid transparent}
+a[aria-current]{font-weight:700;color:var(--coral-dark);border-color:var(--brand)}
 @media(max-width:600px){a{font-size:.92rem;padding:13px 1px 10px}}
 </style>

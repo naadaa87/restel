@@ -37,13 +37,13 @@ const nav = kind === 'host' ? hostNav : adminNav;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>{title} · RESTEL {kind === 'host' ? '호스트' : '관리자'}</title>
-    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="icon" href="/favicon.png?v=coral" type="image/png" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   </head>
   <body class="portal">
     <div class="portal__top">
       <div class="container">
-        <a class="logo" href={kind === 'host' ? '/host' : '/admin'}><img src="/brand/logo-mark.webp" alt="" width="50" height="28" /><span>RESTEL <span class="muted" style="font-weight:500;letter-spacing:0">{kind === 'host' ? '호스트 포털' : '총괄 관리자'}</span></span></a>
+        <a class="logo" href={kind === 'host' ? '/host' : '/admin'}><img src="/brand/logo-mark.webp?v=coral" alt="" width="50" height="28" /><span>RESTEL <span class="muted" style="font-weight:500;letter-spacing:0">{kind === 'host' ? '호스트 포털' : '총괄 관리자'}</span></span></a>
         {user && (
           <nav class="portal__nav">
             {nav.map((n) => <a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}{badges[n.key] ? <span class="nav-badge">{badges[n.key]}</span> : null}</a>)}

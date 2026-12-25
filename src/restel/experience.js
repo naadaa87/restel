@@ -135,7 +135,7 @@ export function createExperience({
     tabFilter = 0,
     scene = 0;
   const searchbox = () => `<div class="finder">
- ${fields.map(([ic, lb, options], i) => `<button class="rt-field" data-field="${i}">${icon(ic)}<span><small>${lb}</small><b>${i === 2 && filter[i] === 2 ? "1~2시간" : options[filter[i]]}</b></span>${icon("next")}</button>`).join("")}
+ ${fields.map(([ic, lb, options], i) => `<button class="rt-field${filter[i] ? " has-choice" : ""}" aria-haspopup="dialog" data-field="${i}">${icon(ic)}<span><small>${lb}</small><b>${i === 2 && filter[i] === 2 ? "1~2시간" : options[filter[i]]}</b></span>${icon("next")}</button>`).join("")}
  <button class="rt-btn search" data-search>${icon("search")}<span>공간 찾기</span></button></div>`;
   function matchesTime(minutes) {
     return [true, minutes <= 60, minutes > 60 && minutes <= 120, minutes > 120][
@@ -229,7 +229,7 @@ export function createExperience({
             '" alt="' +
             esc(p.name) +
             '" loading="lazy">'
-          : '<img src="/brand/symbol-pine.svg" class="rt-missing" alt="">') +
+          : '<img src="/brand/symbol-coral.svg" class="rt-missing" alt="">') +
         '<span class="flag direct">입점 공간</span></div><div class="meta">' +
         esc(p.region) +
         " · 최대 " +
@@ -256,8 +256,9 @@ export function createExperience({
   function articleCard([id, title, kind, photo, sub]) {
     return `<article class="rt-card story"><a href="/stories/${id}"><div class="crop ${id}">${img(photo, title)}</div><div class="meta">${kind}</div><h3>${title}</h3><p>${sub}</p></a>${saveBtn("read/" + id)}</article>`;
   }
+  const themeIcons = ["grid", "moon", "breeze", "flower", "leaf"];
   function tabs() {
-    return `<div class="rt-tabs" aria-label="쉼 테마 선택">${["전체", ...themes].map((t, i) => `<button data-tab="${i}" aria-pressed="${i === tabFilter}">${t}</button>`).join("")}</div>`;
+    return `<div class="rt-tabs" aria-label="쉼 테마 선택">${["전체", ...themes].map((t, i) => `<button data-tab="${i}" aria-pressed="${i === tabFilter}">${icon(themeIcons[i])}${t}</button>`).join("")}</div>`;
   }
   const picksByTheme = () =>
     [
@@ -292,7 +293,7 @@ export function createExperience({
 </section>`;
   function heroWords() {
     const [, title, sub, id] = picks[scene];
-    return `<div class="over"><em></em> RESTEL PICKS</div><h1>${title}</h1><p>${sub}</p><a class="under" href="/programs/${id}">프로그램 보기</a><a class="under quick" href="/spaces/sinchon">신촌점 예약</a>`;
+    return `<div class="over">${icon("sun")} RESTEL PICKS</div><h1>${title}</h1><p>${sub}</p><a class="under more-program" href="/programs/${id}">프로그램 보기${icon("next")}</a><a class="under quick" href="/spaces/sinchon">신촌점 예약</a>`;
   }
   function changeScene(by) {
     scene = (scene + by + picks.length) % picks.length;
@@ -353,7 +354,7 @@ export function createExperience({
     ],
   ];
   const matchCall = () =>
-    `<aside class="match-call"><img src="/brand/symbol-pine.svg" alt=""><div><h3>오늘은 어떻게 쉬고 싶나요?</h3><p>마음이 가는 장면을 고르면 어울리는 프로그램을 추천해 드려요.</p></div><a class="rt-btn border" href="/match">나의 쉼 찾기</a></aside>`;
+    `<aside class="match-call"><img src="/brand/symbol-coral.svg" alt=""><div><h3>오늘은 어떻게 쉬고 싶나요?</h3><p>마음이 가는 장면을 고르면 어울리는 프로그램을 추천해 드려요.</p></div><a class="rt-btn border" href="/match">나의 쉼 찾기</a></aside>`;
   function matchPage() {
     const mood = choices.find(([id]) => id === slug);
     const list = mood

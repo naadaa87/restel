@@ -23,7 +23,7 @@ const scenes=[
   </header>
   <section class="definition brand-inner">
    <div class="name">
-     <img alt="restel" src="/brand/signature-pine.svg" width="294" height="76"/>
+     <img alt="restel" src="/brand/signature-coral.svg" width="294" height="76"/>
      <div>REST <span>+</span> TEL</div>
    </div>
    <div class="body">
@@ -60,31 +60,31 @@ const scenes=[
  </article>
 </Base>
 <style>
-.about-restel{color:#152e25;letter-spacing:-.025em}
+.about-restel{color:var(--ink);letter-spacing:-.025em}
 .brand-inner{width:min(1240px,86%);margin:auto}
 header{min-height:clamp(398px,39vw,710px);isolation:isolate;position:relative;color:white;display:grid}
 header .rt-eyeline{color:white}
 .scenery,header::before{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
-header::before{content:'';background:linear-gradient(90deg,#09161291,transparent 76%);z-index:-1}
+header::before{content:'';background:linear-gradient(90deg,#1F141D9C,transparent 76%);z-index:-1}
 h1,h2,h3{font:400 clamp(2.6rem,4.15vw,5rem)/1.4 RestelSerif,Batang,serif;letter-spacing:-.06em}
 h1{margin:18px 0}
 header p{font-size:clamp(1rem,1.4vw,1.34rem);margin:0}
 h2{font-size:clamp(1.8rem,2.52vw,2.65rem);margin:13px 0 26px}
 .definition,.sinchon{display:grid;grid-template-columns:1fr 1.16fr;align-items:center;gap:10%;padding-block:clamp(84px,8vw,144px)}
-.name{padding:13% 0;text-align:center;border-block:1px solid #dfe7e2}
+.name{padding:13% 0;text-align:center;border-block:1px solid var(--line)}
 .name img{width:65%;margin:auto}
-.name div{margin-top:25px;letter-spacing:.24em;font:400 1.15rem DM,sans-serif;color:#326450;letter-spacing:.24em}
-.name span{color:#8f9576;margin-inline:10px}
-.body p,.rituals p{color:#48574e;font-size:1.06rem;line-height:1.98;margin:0 0 15px}
-.textlink{display:inline-block;border-bottom:1px solid #173f32;color:#173f32;padding:4px 0;margin-top:15px}
-.getting-ready{background:#f3f6ef;padding-block:clamp(76px,6.2vw,116px)}
+.name div{margin-top:25px;letter-spacing:.24em;font:400 1.15rem DM,sans-serif;color:var(--ink-2);letter-spacing:.24em}
+.name span{color:var(--brand);margin-inline:10px}
+.body p,.rituals p{color:var(--ink-2);font-size:1.06rem;line-height:1.98;margin:0 0 15px}
+.textlink{display:inline-block;border-bottom:1px solid var(--coral-dark);color:var(--coral-dark);padding:4px 0;margin-top:15px}
+.getting-ready{background:var(--paper);padding-block:clamp(76px,6.2vw,116px)}
 .rituals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5vw;margin-top:42px}
 .rituals a div{overflow:hidden;border-radius:11px}
 .rituals img{width:100%;height:auto;aspect-ratio:1.42;object-fit:cover;transition:transform .45s ease}
 .rituals a:hover img{transform:scale(1.04)}
-.rituals small{display:block;font-size:.93rem;color:#496858;margin:21px 0 7px}
+.rituals small{display:block;font-size:.93rem;color:var(--coral-dark);margin:21px 0 7px}
 .rituals p{font-size:1rem;margin-top:10px;line-height:1.75}
-.fine{font-size:.91rem;color:#58685f;margin:22px 0 0}
+.fine{font-size:.91rem;color:var(--gray);margin:22px 0 0}
 h3{font-size:clamp(1.3rem,1.63vw,1.66rem);letter-spacing:-.045em}
 .sinchon{grid-template-columns:1.11fr 1fr;gap:7%}
 .sinchon img{width:100%;height:auto;aspect-ratio:1.07;object-fit:cover;border-radius:10px}
@@ -101,7 +101,7 @@ h3{font-size:clamp(1.3rem,1.63vw,1.66rem);letter-spacing:-.045em}
  .links{gap:14px;font-size:.94rem}
  .links .btn{padding-inline:16px}
  .scenery{object-position:68% center}
- header::before{background:linear-gradient(90deg,#0c20178f,transparent 110%)}
+ header::before{background:linear-gradient(90deg,#1E141B99,transparent 110%)}
  .sinchon img{aspect-ratio:1.45}
 }
 </style>

@@ -1,15 +1,12 @@
 .restel {
-  --green: #173f32;
-  --deep: #102f26;
-  --ink: #131713;
-  --dim: #646e67;
-  --rule: #dfe3dd;
-  --pale: #f3f5ee;
+  --dim: var(--gray);
+  --rule: var(--line);
+  --pale: var(--coral-soft);
   --paper: #fff;
   --border: var(--rule);
   --cream: var(--pale);
-  --wood: var(--green);
-  --wine: var(--deep);
+  --wood: var(--coral-dark);
+  --wine: var(--ink);
   --muted: var(--dim);
   --serif: RestelSerif, "Batang", serif;
   --sans: DM, "Apple SD Gothic Neo", RestelSans, "Malgun Gothic", sans-serif;
@@ -104,15 +101,15 @@ html:has(.restel) {
 .restel summary:focus-visible,
 .restel input:focus-visible,
 .restel select:focus-visible {
-  outline: 2px solid #b89e55;
+  outline: 2px solid var(--coral-dark);
   outline-offset: 4px;
 }
 .restel main:focus {
   outline: 0;
 }
 .restel ::selection {
-  color: #f8fcf6;
-  background: #32664e;
+  color: white;
+  background: var(--coral-dark);
 }
 .restel .sprites {
   position: absolute;
@@ -195,7 +192,7 @@ html:has(.restel) {
 }
 .restel .under {
   display: inline-block;
-  color: var(--green);
+  color: var(--ink);
   padding: 1px 0 4px;
   font-size: 0.95rem;
   line-height: 1.35;
@@ -204,13 +201,14 @@ html:has(.restel) {
   white-space: nowrap;
 }
 .restel .rt-btn {
-  background: var(--green);
+  background: var(--action);
+  font-weight: 700;
   color: white;
   min-height: 52px;
   line-height: 1.35;
   gap: 10px;
   padding: 14px 26px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   font-size: 1rem;
   letter-spacing: -0.02em;
   transition:
@@ -218,19 +216,19 @@ html:has(.restel) {
     color 0.2s;
 }
 .restel .rt-btn:hover {
-  background: #2e5748;
+  background: var(--action-hover);
 }
 .restel .rt-btn.light {
   background: #fff;
-  color: var(--green);
+  color: var(--ink);
 }
 .restel .rt-btn.light:hover {
-  background: #f0f4ed;
+  background: var(--coral-soft);
 }
 .restel .rt-btn.border {
   background: white;
-  color: var(--green);
-  border: 1px solid var(--green);
+  color: var(--coral-dark);
+  border: 1px solid var(--coral-dark);
 }
 .restel .more {
   width: fit-content;
@@ -251,7 +249,7 @@ html:has(.restel) {
   color: white;
   overflow: hidden;
   height: clamp(515px, 41.4vw, 820px);
-  background: #34432a;
+  background: var(--night);
   touch-action: pan-y pinch-zoom;
 }
 .restel .hero-pics,
@@ -305,7 +303,7 @@ html:has(.restel) {
   line-height: 1.6;
   letter-spacing: 0.17em;
   text-transform: uppercase;
-  color: #466759;
+  color: var(--coral-dark);
   gap: 13px;
 }
 .restel .over em {
@@ -391,7 +389,7 @@ html:has(.restel) {
 .restel .search-wrap {
   position: relative;
   width: min(77.8%, 1220px);
-  margin: -48px auto 0;
+  margin: -45px auto 0;
   z-index: 2;
 }
 .restel .finder {
@@ -400,12 +398,10 @@ html:has(.restel) {
   grid-template-columns: 1fr 1.07fr 1.07fr 0.93fr 0.85fr;
   align-items: center;
   background: #fff;
-  padding: 15px;
-  box-shadow:
-    0 8px 36px #18271b19,
-    0 2px 4px #14251504;
-  min-height: 96px;
-  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 9px 29px #2d1c2316, 0 2px 6px #30202a0c;
+  min-height: 90px;
+  border-radius: 64px;
 }
 .restel .rt-field {
   text-align: left;
@@ -430,8 +426,8 @@ html:has(.restel) {
 .restel .rt-field .ico:first-child {
   width: 24px;
   height: 24px;
-  color: var(--green);
-  stroke-width: 1.5;
+  color: var(--coral);
+  stroke-width: 1.7;
 }
 .restel .rt-field span {
   display: grid;
@@ -454,19 +450,21 @@ html:has(.restel) {
   height: 15px;
   transform: rotate(90deg);
   stroke-width: 1.8;
-  color: #69746d;
+  color: var(--gray-2);
 }
+.restel .rt-field.has-choice b,
 .restel .rt-field:hover b {
-  color: #5d7d5b;
+  color: var(--coral-dark);
 }
 .restel .search {
   min-height: 66px;
   height: 100%;
   letter-spacing: -0.035em;
-  border-radius: 9px;
+  border-radius: 48px;
   white-space: nowrap;
   padding: 0 20px;
   font-size: 1.04rem;
+  box-shadow: 0 3px 10px #db1e431f;
 }
 .restel .search .ico {
   width: 22px;
@@ -474,7 +472,7 @@ html:has(.restel) {
   stroke-width: 1.9;
 }
 .restel .recommendations {
-  padding-top: clamp(62px, 5.2vw, 96px);
+  padding-top: clamp(52px, 4.5vw, 84px);
   padding-bottom: clamp(60px, 5.7vw, 96px);
 }
 .restel .heading,
@@ -493,7 +491,7 @@ html:has(.restel) {
 }
 .restel .heading .under {
   font-size: 0.94rem;
-  color: #4e5b54;
+  color: var(--ink-2);
 }
 .restel .heading .rt-tabs {
   margin-right: auto;
@@ -506,14 +504,17 @@ html:has(.restel) {
 }
 .restel .rt-tabs button {
   position: relative;
-  padding: 7px 0;
+  padding: 8px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
   font-size: 1rem;
-  color: #68736c;
+  color: var(--gray);
   letter-spacing: -0.03em;
 }
 .restel .rt-tabs button[aria-pressed="true"] {
-  color: var(--green);
+  color: var(--coral-dark);
   font-weight: 700;
 }
 .restel .rt-tabs button[aria-pressed="true"]:after {
@@ -523,7 +524,7 @@ html:has(.restel) {
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--green);
+  background: var(--brand);
 }
 .restel .rt-grid {
   display: grid;
@@ -542,8 +543,8 @@ html:has(.restel) {
   display: block;
   position: relative;
   overflow: hidden;
-  background: #eceee9;
-  border-radius: 10px;
+  background: var(--paper-2);
+  border-radius: var(--radius);
   isolation: isolate;
 }
 .restel .crop {
@@ -572,16 +573,17 @@ html:has(.restel) {
   position: absolute;
   left: 16px;
   top: 16px;
-  color: #26362c;
+  color: var(--ink);
   background: #fffffff2;
-  border-radius: 5px;
-  padding: 4px 10px;
+  border-radius: 30px;
+  padding: 4px 12px;
+  box-shadow: 0 1px 5px #0001;
   font-size: 0.8rem;
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 .restel .flag.direct {
-  background: var(--green);
+  background: var(--action);
   color: white;
 }
 .restel .save {
@@ -591,8 +593,8 @@ html:has(.restel) {
   height: 47px;
 }
 .restel .save[aria-pressed="true"] .ico {
-  fill: var(--green);
-  stroke: var(--green);
+  fill: var(--brand);
+  stroke: var(--brand);
 }
 .restel .rt-card .save {
   position: absolute;
@@ -601,12 +603,13 @@ html:has(.restel) {
   z-index: 2;
   border: none;
   color: #fff;
-  filter: drop-shadow(0 1px 4px #10161077);
+  filter: drop-shadow(0 1px 3px #0008);
 }
 .restel .rt-card .save .ico {
   height: 25px;
   width: 25px;
-  fill: #1219102b;
+  fill: #24212447;
+  transition: transform .18s ease, fill .18s ease;
   stroke-width: 1.7;
 }
 .restel .rt-card .save:hover .ico {
@@ -614,12 +617,12 @@ html:has(.restel) {
 }
 .restel .rt-card .save[aria-pressed="true"] .ico {
   color: white;
-  fill: white;
+  fill: var(--brand);
   stroke: white;
 }
 .restel .rt-card .meta,
 .restel .price {
-  color: #607466;
+  color: var(--gray);
   font-size: 0.92rem;
   gap: 9px;
   line-height: 1.55;
@@ -631,7 +634,7 @@ html:has(.restel) {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #7e8e80;
+  background: #A9A3A8;
   display: inline-block;
 }
 .restel .rt-card h3 {
@@ -656,7 +659,7 @@ html:has(.restel) {
 }
 .restel .feature {
   padding: clamp(54px, 5.2vw, 100px) 0;
-  background: #f1f4ed;
+  background: var(--paper-2);
 }
 .restel .feature .shell {
   display: grid;
@@ -728,9 +731,9 @@ html:has(.restel) {
   line-height: 1.86;
 }
 .restel .page .finder {
-  box-shadow: none;
+  box-shadow: 0 4px 16px #30202a0a;
   border: 1px solid var(--rule);
-  background: #fafbf8;
+  background: white;
 }
 .restel .page > .rt-tabs {
   margin-bottom: 30px;
@@ -755,7 +758,7 @@ html:has(.restel) {
 }
 .restel #words label {
   width: min(100%, 510px);
-  border-bottom: 1px solid #76867a;
+  border-bottom: 1px solid #989498;
   padding: 9px 2px;
   gap: 10px;
 }
@@ -766,10 +769,10 @@ html:has(.restel) {
   font-size: 1rem;
 }
 .restel #words label:focus-within {
-  border-color: var(--green);
+  border-color: var(--coral-dark);
 }
 .restel #words .ico {
-  color: #657d6e;
+  color: var(--gray);
   width: 20px;
 }
 .restel .result-line {
@@ -791,7 +794,7 @@ html:has(.restel) {
   cursor: pointer;
 }
 .restel input[type="checkbox"] {
-  accent-color: var(--green);
+  accent-color: var(--coral-dark);
   height: 18px;
   width: 18px;
   flex: none;
@@ -807,7 +810,7 @@ html:has(.restel) {
   margin: 0 auto 15px;
   width: 55px;
   height: 55px;
-  color: var(--green);
+  color: var(--coral-dark);
   stroke-width: 0.9;
 }
 .restel .empty p {
@@ -847,7 +850,7 @@ html:has(.restel) {
   bottom: 14px;
   border-radius: 6px;
   padding: 8px 14px;
-  background: #0a100aba;
+  background: #151216ad;
 }
 .restel .collage .ico {
   width: 17px;
@@ -876,7 +879,7 @@ html:has(.restel) {
 .restel .rt-steps p,
 .restel .faqs p {
   line-height: 1.98;
-  color: #546159;
+  color: var(--gray);
 }
 .restel .rt-prose {
   margin-top: 18px;
@@ -885,7 +888,8 @@ html:has(.restel) {
 .restel .sidebox {
   padding: 30px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   position: sticky;
   top: calc(var(--restel-header-height, 80px) + 20px);
 }
@@ -913,7 +917,7 @@ html:has(.restel) {
   justify-content: center;
   width: 100%;
   margin: 18px 0 0;
-  color: var(--green);
+  color: var(--coral-dark);
   font-size: 0.95rem;
 }
 .restel .hear,
@@ -927,7 +931,7 @@ html:has(.restel) {
 .restel .audio-line {
   margin-top: 30px;
   font-weight: 700;
-  color: var(--green);
+  color: var(--coral-dark);
 }
 .restel .inventory {
   display: grid;
@@ -940,7 +944,7 @@ html:has(.restel) {
   gap: 9px;
 }
 .restel .inventory .ico {
-  color: #60836e;
+  color: var(--coral);
   width: 18px;
 }
 .restel .offering,
@@ -989,7 +993,7 @@ html:has(.restel) {
   position: absolute;
   right: 5px;
   top: 13px;
-  color: var(--green);
+  color: var(--coral-dark);
 }
 .restel details[open] summary:after {
   content: "−";
@@ -1020,7 +1024,7 @@ html:has(.restel) {
   padding: 32px 0;
 }
 .restel .rt-steps strong {
-  color: var(--green);
+  color: var(--coral-dark);
   flex: 0 0 63px;
   padding-top: 2px;
 }
@@ -1088,7 +1092,7 @@ html:has(.restel) {
   font-size: 1.16rem;
   margin: 23px 0;
   line-height: 2.2;
-  color: #23362d;
+  color: var(--ink);
 }
 .restel .words .under {
   display: inline-block;
@@ -1220,7 +1224,7 @@ html:has(.restel) {
 .restel .handoff {
   margin: 18px 0;
   font-size: 0.93rem;
-  color: #655649;
+  color: var(--ink-2);
   line-height: 1.75;
 }
 .restel #request {
@@ -1359,7 +1363,7 @@ html:has(.restel) {
   place-content: center;
 }
 .restel .counter button:hover:not(:disabled) {
-  color: #5c8a65;
+  color: var(--coral-dark);
 }
 .restel .counter .ico {
   width: 18px;
@@ -1376,7 +1380,7 @@ html:has(.restel) {
   color: var(--ink);
 }
 .restel #gallery::backdrop {
-  background: #0b120ef7;
+  background: #1d191df7;
 }
 .restel #gallery .close {
   background: #ffffff15;
@@ -1392,7 +1396,7 @@ html:has(.restel) {
   color: var(--dim);
 }
 .restel dialog::backdrop {
-  background: #0b1d156e;
+  background: #19151970;
   backdrop-filter: blur(5px);
 }
 .restel #panel {
@@ -1427,7 +1431,7 @@ html:has(.restel) {
 }
 .restel .options button[aria-pressed="true"] {
   color: white;
-  background: var(--green);
+  background: var(--coral-dark);
 }
 .restel .options .ico {
   width: 18px;
@@ -1471,7 +1475,7 @@ html:has(.restel) {
 .restel #play-hint {
   font-size: 0.975rem;
   line-height: 1.85;
-  color: #4e5c51;
+  color: var(--ink-2);
   max-width: 360px;
   margin: auto;
 }
@@ -1482,7 +1486,7 @@ html:has(.restel) {
   flex-wrap: wrap;
 }
 .restel .durations button {
-  color: #34443b;
+  color: var(--ink-2);
   border: 1px solid var(--rule);
   border-radius: 30px;
   padding: 6px 14px;
@@ -1491,8 +1495,8 @@ html:has(.restel) {
 }
 .restel .durations button[aria-pressed="true"] {
   background: var(--pale);
-  border-color: #69847a;
-  color: var(--green);
+  border-color: var(--coral);
+  color: var(--coral-dark);
 }
 .restel #clock {
   font-size: 2.55rem;
@@ -1500,7 +1504,7 @@ html:has(.restel) {
   line-height: 1.4;
   margin: 24px 0 14px;
   font-variant-numeric: tabular-nums;
-  color: var(--green);
+  color: var(--ink);
 }
 .restel .rt-progress {
   height: 3px;
@@ -1508,7 +1512,7 @@ html:has(.restel) {
 }
 .restel .rt-progress i {
   display: block;
-  background: var(--green);
+  background: var(--action);
   height: 3px;
   transition: width 0.3s;
 }
@@ -1523,7 +1527,7 @@ html:has(.restel) {
 .restel [data-skip] {
   min-width: 40px;
   min-height: 44px;
-  color: var(--green);
+  color: var(--coral-dark);
 }
 .restel #toast {
   position: fixed;
@@ -1532,7 +1536,7 @@ html:has(.restel) {
   transform: translate(-50%, 10px);
   opacity: 0;
   pointer-events: none;
-  background: #12291fec;
+  background: #232024f2;
   color: white;
   padding: 13px 21px;
   border-radius: 7px;
@@ -1577,8 +1581,6 @@ html:has(.restel) {
   }
 }
 @media (max-width: 960px) {
-  .restel {
-  }
   .restel .rt-hero {
     height: 505px;
   }
@@ -1805,7 +1807,7 @@ html:has(.restel) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 12px;
     row-gap: 4px;
-    border-radius: 12px;
+    border-radius: 23px;
   }
   .restel .rt-field,
   .restel .rt-field:first-child {
@@ -1843,7 +1845,7 @@ html:has(.restel) {
     margin-top: 8px;
     height: auto;
     gap: 9px;
-    border-radius: 7px;
+    border-radius: 14px;
   }
   .restel .rt-section,
   .restel .page,
@@ -2306,15 +2308,15 @@ html:has(.restel) {
   align-items: center;
   gap: 26px;
   margin-top: 48px;
-  background: #faf8f0;
-  border-radius: 10px;
+  background: var(--sunrise);
+  border-radius: var(--radius);
   padding: 32px clamp(22px, 3.6vw, 60px);
 }
 .restel .match-call img {
   width: 52px;
 }
 .restel .match-call h3 {
-  color: var(--green);
+  color: var(--ink);
   font-size: 1.24rem;
   letter-spacing: -0.04em;
 }
@@ -2331,7 +2333,7 @@ html:has(.restel) {
   transition: 0.2s;
 }
 .restel .match-call .rt-btn:hover {
-  background: var(--green);
+  background: var(--coral-dark);
   color: white;
 }
 .restel .match-link {
@@ -2532,18 +2534,18 @@ html:has(.restel) {
   margin-left: 28px;
 }
 .restel .origin {
-  background: #f6f7f1;
+  background: var(--sunrise);
   padding-block: clamp(61px, 6.5vw, 108px);
   text-align: center;
 }
 .restel .origin h2 {
   font: 400 clamp(1.85rem, 2.7vw, 3.15rem) / 1.43 var(--serif);
   letter-spacing: -0.058em;
-  color: var(--green);
+  color: var(--ink);
   margin: 18px 0;
 }
 .restel .origin p {
-  color: #4a5c51;
+  color: var(--ink-2);
 }
 .restel .origin .over,
 .restel .origin .acts {
@@ -2557,35 +2559,7 @@ html:has(.restel) {
   object-fit: contain;
 }
 .restel .rt-hero {
-  background: #183f32;
-}
-.restel .rt-btn,
-.restel .rt-btn:hover {
-  color: white;
-}
-.restel .rt-btn.border,
-.restel .rt-btn.light {
-  color: var(--green);
-}
-.restel .save[aria-pressed="true"] .ico {
-  fill: #dd6046;
-  stroke: #dd6046;
-}
-.restel .rt-card .save[aria-pressed="true"] .ico {
-  fill: #e9644e;
-  stroke: white;
-}
-.restel .rt-card .save {
-  filter: drop-shadow(0 1px 4px #0007);
-}
-.restel .rt-card .flag.direct {
-  background: #174738;
-}
-.restel .search-wrap .search {
-  background: #154b3b;
-}
-.restel .search-wrap .search:hover {
-  background: #23624f;
+  background: var(--night);
 }
 .restel .over {
   font-weight: 500;
@@ -2609,7 +2583,7 @@ html:has(.restel) {
   object-fit: cover;
 }
 .restel .rt-host-card .rt-btn:hover {
-  color: var(--green);
+  color: var(--coral-dark);
 }
 @media (max-width: 740px) {
   .restel .rt-hero .hero-text .quick {
@@ -2629,4 +2603,101 @@ html:has(.restel) {
   .restel .rt-section .heading {
     gap: 9px;
   }
+}
+
+/* Use the sunrise symbol on photography and reserve saturated fills for actions. */
+.restel .hero-text .over {
+  gap: 10px;
+  font-weight: 500;
+}
+.restel .hero-text .over .ico {
+  width: 34px;
+  height: 22px;
+  color: #ff9584;
+  stroke-width: 2.3;
+}
+.restel .hero-text .more-program {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  gap: 7px;
+  border: 1px solid #ffffff9c;
+  background: #18141c35;
+  backdrop-filter: blur(6px);
+  padding: 12px 18px 12px 21px;
+  border-radius: 50px;
+}
+.restel .more-program .ico {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.95;
+}
+.restel .rt-tabs button .ico {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+.restel .rt-tabs button[aria-pressed="true"] .ico {
+  stroke-width: 2;
+}
+.restel .finder .rt-field {
+  border-radius: 36px;
+  transition: background-color .16s;
+}
+.restel .rt-field.has-choice b { font-weight: 700; }
+.restel .heading .under {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 0;
+  gap: 9px;
+  border: 0;
+  color: var(--ink-2);
+}
+.restel .heading .under::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+.restel .rt-tabs button:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.restel .rt-hero :focus-visible { outline-color: white; }
+.restel .rt-btn:active { transform: scale(.985); }
+.restel .rt-btn.light, .restel .rt-btn.border { font-weight: 500; }
+@media (hover: hover) {
+  .restel .hero-text .more-program:hover {
+    color: var(--ink);
+    background: white;
+  }
+  .restel .rt-field:hover { background: #fff5f5; }
+  .restel .rt-tabs button:hover, .restel .heading .under:hover,
+  .restel .rt-card a:hover h3 { color: var(--coral-dark); }
+  .restel .hero-text .quick:hover { border-color: white; }
+  .restel .rt-btn.border:hover { color: white; background: var(--coral-dark); }
+}
+@media (max-width: 960px) {
+  .restel .rt-tabs button { font-size: .94rem; gap: 5px; }
+  .restel .rt-tabs button .ico { width: 17px; height: 17px; }
+  .restel .rt-tabs { gap: 15px; }
+}
+@media (max-width: 740px) {
+  .restel .hero-text .more-program { padding: 10px 14px 10px 17px; }
+  .restel .hero-text .over .ico { width: 29px; height: 19px; }
+  .restel .rt-tabs { gap: 0; justify-content: space-between; }
+  .restel .rt-tabs button {
+    flex-direction: column;
+    padding: 9px 0 11px;
+    min-width: 44px;
+    line-height: 1.4;
+    font-size: .855rem;
+  }
+  .restel .rt-tabs button .ico { width: 21px; height: 21px; }
+  .restel .recommendations .heading { row-gap: 8px; }
+  .restel .finder .rt-field { border-radius: 13px; }
+  .restel .rt-field .ico:first-child { stroke-width: 1.85; }
 }
