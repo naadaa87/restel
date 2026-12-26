@@ -23,6 +23,18 @@ const myReview = me && social ? social.reviews.find((x: any) => x.member_id === 
 const t = getDict(lang);
 const L = (p: string) => localizePath(p, lang);
 const path = `/spaces/${s.slug}`;
+// Carry public search preferences to the booking page. Omit flash messages and private query fields.
+const requested = s.sessions.find((x) => x.code === Astro.url.searchParams.get('session'));
+const groupSize = Number(Astro.url.searchParams.get('people'));
+function selection(session = requested) {
+  if (isStay) return '';
+  const query = new URLSearchParams();
+  if (session) query.set('session', session.code);
+  if (Number.isInteger(groupSize) && groupSize > 0 && groupSize <= Math.min(session?.maxPeople ?? s.capacityMax, s.capacityMax)) {
+    query.set('people', String(groupSize));
+  }
+  return query.size ? '?' + query.toString() : '';
+}
 // 직영 신촌 지점은 언어 파일의 seo.sinchon 문구를 쓴다
 const seo = s.slug === 'sinchon' ? pageSeo(t, 'sinchon') : {};
 const photo = s.photos[0]?.src;
@@ -93,7 +105,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
         {isStay ? (
           <ul class="pt-list stay-prices">{s.sessions.map((x) => <li><span>{x.customName || (t.sessions.items as any)[x.code]?.name || x.code}</span><b>{formatKRW(x.priceWeekday)}{x.priceWeekend > x.priceWeekday && <small class="muted"> ~ {formatKRW(x.priceWeekend)}</small>}</b></li>)}</ul>
         ) : (
-          <div class="grid grid--2">{s.sessions.map((x) => <SessionCard lang={lang} session={x} compact href={L(`/book/${s.slug}?session=${x.code}`)} />)}</div>
+          <div class="grid grid--2">{s.sessions.map((x) => <SessionCard lang={lang} session={x} compact href={L(`/book/${s.slug}`) + selection(x)} />)}</div>
         )}
         {isStay && <p><a class="btn btn--primary btn--sm" href="#inquiry">{p.space.stayCta}</a></p>}
         {lang !== 'ko' && <p class="small muted">{t.common.refNote}</p>}
@@ -169,10 +181,10 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
           {/* RESTEL STAY 등록 표시 */ isStay && <><dl class="kv" style="margin-top:0"><dt>{p.space.stayReg}</dt><dd>✓ {s.lodging.type}</dd></dl></>}
           {isStay
             ? <a class="btn btn--primary btn--block" href="#inquiry" style="margin-top:18px">{p.space.stayCta}</a>
-            : <a class="btn btn--primary btn--block" href={L(`/book/${s.slug}`)} style="margin-top:18px">{t.space.requestCta}</a>}
+            : <a class="btn btn--primary btn--block" href={L(`/book/${s.slug}`) + selection()} style="margin-top:18px">{t.space.requestCta}</a>}
           <form method="post" style="margin:8px 0 0" id="wish"><input type="hidden" name="op" value="wish" /><button class={`btn btn--block ${social?.wished ? 'btn--sage' : 'btn--ghost'}`} type="submit" data-track="wish">{social?.wished ? '♥ ' + p.space.wished : '♡ ' + (me ? p.space.wish : p.space.wishLogin)}{social && social.wishes > 0 ? ` · ${social.wishes}` : ''}</button></form>
           {s.type === 'partner' && !isStay && <a class="btn btn--ghost btn--block" href="#inquiry" style="margin-top:8px">{p.space.inquiry}</a>}
-          <button class="btn btn--ghost btn--block" type="button" style="margin-top:8px" data-share data-copied={ux.share.copied} data-track="share">↗ {ux.share.btn}</button>
+          <button class="btn btn--ghost btn--block" type="button" style="margin-top:8px" data-share={selection()} data-copied={ux.share.copied} data-track="share">↗ {ux.share.btn}</button>
           {!isStay && <a class="btn btn--ghost btn--block" href={L('/guide')} style="margin-top:8px">{t.space.guideCta}</a>}
           {!isStay && <p class="small muted" style="margin:14px 0 0">{t.common.notLodging}</p>}
         </div>
@@ -186,7 +198,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
     try { var k = 'restel_recent'; var list = JSON.parse(localStorage.getItem(k) || '[]').filter(function (x) { return x && x.slug !== rv.slug; }); list.unshift(rv); localStorage.setItem(k, JSON.stringify(list.slice(0, 8))); } catch (e) {}
     var sb = document.querySelector('[data-share]');
     if (sb) sb.addEventListener('click', function () {
-      var data = { title: document.title, url: location.origin + location.pathname };
+      var data = { title: document.title, url: location.origin + location.pathname + (sb.dataset.share || '') };
       if (navigator.share) { navigator.share(data).catch(function () {}); return; }
       var done = function () { var t = sb.textContent; sb.textContent = '✓ ' + sb.getAttribute('data-copied'); setTimeout(function () { sb.textContent = t; }, 1800); };
       if (navigator.clipboard) navigator.clipboard.writeText(data.url).then(done).catch(function () {}); else { var i = document.createElement('input'); i.value = data.url; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); done(); } catch (e) {} i.remove(); }

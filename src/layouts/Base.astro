@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import '@/restel/fonts.css';
 import Seo from '@/components/Seo.astro';
 import Header from '@/components/Header.astro';
+import DiscoveryNav from '@/components/DiscoveryNav.astro';
 import Footer from '@/components/Footer.astro';
 import { site, localeMeta, type Locale } from '@/config/site';
 import { getDict, localizePath, localeList } from '@/i18n';
@@ -34,7 +35,7 @@ const orgLd = {
   name: 'RESTEL',
   alternateName: ['레스텔', 'Restel'],
   url: site.url,
-  logo: site.url + '/brand/logo-full.png?v=coral',
+  logo: site.url + '/brand/logo-full.png?v=teal',
   description: t.meta.description,
   email: site.contact.email,
   telephone: site.contact.phone,
@@ -57,13 +58,13 @@ const fonts = meta.font ? `https://fonts.googleapis.com/css2?family=${meta.font}
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F43B54" />
+    <meta name="theme-color" content="#008C83" />
     <slot name="head" />
-    <link rel="icon" href="/favicon.ico?v=coral" sizes="32x32" />
-    <link rel="icon" href="/favicon.png?v=coral" type="image/png" />
-    <link rel="icon" href="/brand/symbol-coral.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=coral" />
-    <link rel="manifest" href="/site.webmanifest?v=coral" />
+    <link rel="icon" href="/favicon.ico?v=teal" sizes="32x32" />
+    <link rel="icon" href="/favicon.png?v=teal" type="image/png" />
+    <link rel="icon" href="/brand/symbol-teal.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=teal" />
+    <link rel="manifest" href="/site.webmanifest?v=teal" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
     {fonts && <link rel="preconnect" href="https://fonts.googleapis.com" />}
@@ -86,6 +87,8 @@ const fonts = meta.font ? `https://fonts.googleapis.com/css2?family=${meta.font}
       <slot />
     </main>
     <Footer lang={lang} />
+    {lang === 'ko' && ['/', '/explore', '/programs', '/saved', '/my', '/match', '/sound', '/journal'].includes(path) &&
+      <DiscoveryNav {path} />}
     <script is:inline define:vars={{ lang, path, avail: only || null, fallback: langFallback || '/', locales: localeList.map((l) => ({ code: l.code, native: l.native, html: l.htmlLang })), suggestTpl: t.common.langSuggest }}>
       (function () {
         try {

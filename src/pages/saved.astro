@@ -1,7 +1,10 @@
 ---
+export const prerender = false;
 import Base from '@/layouts/Base.astro';
 import RestExperience from '@/components/RestExperience.astro';
+import { publishedPartners } from '@/restel/partners';
+const partners = await publishedPartners(Astro.locals);
 ---
 <Base lang="ko" path="/saved" title="저장한 목록" description="이 브라우저에서 저장한 공간과 프로그램을 모아 보세요." locales={['ko']} hideNotice noindex>
-  <RestExperience route="saved" />
+  <RestExperience route="saved" partners={partners} />
 </Base>

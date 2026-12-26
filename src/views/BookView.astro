@@ -17,9 +17,27 @@ const initialCount = Number.isInteger(queryCount) && queryCount >= 1 && queryCou
 const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const maxDate = new Date(Date.now() + 60 * 86400 * 1000).toISOString().slice(0, 10);
 const sessions = s.sessions.map((x) => ({ ...x, label: (t.sessions.items as any)[x.code]?.name || x.customName || x.code, ko: (t.sessions.items as any)[x.code]?.ko || '' }));
-const times: string[] = [];
-for (let h = 7; h <= 22; h++) for (const m of ['00', '30']) times.push(`${String(h).padStart(2, '0')}:${m}`);
-const pricing = Object.fromEntries(s.sessions.map((x) => [x.code, { wd: x.priceWeekday, we: x.priceWeekend, base: x.basePeople, extra: x.extraPersonPrice, pp: !!x.perPerson }]));
+// Published start windows are inclusive. Keep the original options for free-form host notes.
+function startOptions(windowText: string): string[] {
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)\s*[-–—~〜～]\s*([01]?\d|2[0-3]):([0-5]\d)$/.exec(windowText.trim());
+  const from = match ? Number(match[1]) * 60 + Number(match[2]) : 420;
+  const to = match ? Number(match[3]) * 60 + Number(match[4]) : 1350;
+  if (from > to) return startOptions('');
+  const options: string[] = [];
+  for (let t = from; t <= to; t += 30) {
+    options.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+  }
+  return options;
+}
+const pricing = Object.fromEntries(s.sessions.map((x) => [x.code, {
+  wd: x.priceWeekday, we: x.priceWeekend, base: x.basePeople, extra: x.extraPersonPrice, pp: !!x.perPerson,
+  min: s.slug === 'sinchon' && x.code === 'krest90' ? 2 : 1,
+  max: Math.min(s.capacityMax, x.maxPeople || s.capacityMax),
+  starts: startOptions(x.startWindow || ''),
+}]));
+const initial = sessions.find((x) => x.code === (v.session || preselect)) || sessions[0];
+const times = initial ? pricing[initial.code].starts : [];
+const initialStart = times.includes(v.start) ? v.start : times[0];
 ---
 <Base lang={lang} path={`/book/${s.slug}`} title={`${t.book.title} — ${s.name}`} description={t.book.lead} noindex>
   <section class="section">
@@ -44,7 +62,7 @@ const pricing = Object.fromEntries(s.sessions.map((x) => [x.code, { wd: x.priceW
           <div class="form__row">
             <div class="field"><label for="date">{t.book.date} <span class="req">*</span></label><input id="date" type="date" name="date" min={today} max={maxDate} value={v.date || ''} required /></div>
             <div class="field"><label for="start">{t.book.start} <span class="req">*</span></label>
-              <select id="start" name="start" required>{times.map((tm) => <option value={tm} selected={v.start === tm}>{tm}</option>)}</select>
+              <select id="start" name="start" required>{times.map((tm) => <option value={tm} selected={initialStart === tm}>{tm}</option>)}</select>
               <div class="hint">{t.common.kstNote}</div>
             </div>
           </div>
@@ -100,7 +118,22 @@ const pricing = Object.fromEntries(s.sessions.map((x) => [x.code, { wd: x.priceW
         est.textContent = '₩' + total.toLocaleString('ko-KR');
         var r = rates[lang]; ref.textContent = r ? '≈ ' + r[1] + Math.round(total * r[0]).toLocaleString() : '';
       }
-      [sel, ppl, date].forEach(function (el) { el && el.addEventListener('change', calc); }); calc();
+      var start = document.getElementById('start');
+      function updateOptions() {
+        var p = pricing[sel.value]; if (!p) return;
+        var selected = start.value;
+        start.replaceChildren();
+        p.starts.forEach(function (time) { start.add(new Option(time, time, false, time === selected)); });
+        var count = Math.max(p.min, Math.min(p.max, Number(ppl.value) || p.base));
+        Array.from(ppl.options).forEach(function (opt) {
+          opt.hidden = opt.disabled = Number(opt.value) < p.min || Number(opt.value) > p.max;
+        });
+        ppl.value = String(count);
+        calc();
+      }
+      sel.addEventListener('change', updateOptions);
+      [ppl, date].forEach(function (el) { el.addEventListener('change', calc); });
+      updateOptions();
     })();
   </script>
 </Base>

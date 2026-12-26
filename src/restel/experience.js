@@ -101,6 +101,10 @@ export function createExperience({
     } else syncSaved();
     toast(msg);
   }
+  const guestLimit = partners.reduce(
+    (n, partner) => Math.max(n, Math.min(99, partner.max || 0)),
+    6,
+  );
   const fields = [
     [
       "pin",
@@ -127,7 +131,14 @@ export function createExperience({
       "이용 시간",
       ["시간 선택", "1시간 이내", "1시간 초과 2시간 이하", "2시간 초과"],
     ],
-    ["users", "인원", ["인원 선택", "1명", "2명", "3명", "4명", "5명", "6명"]],
+    [
+      "users",
+      "인원",
+      [
+        "인원 선택",
+        ...Array.from({ length: guestLimit }, (_, i) => i + 1 + "명"),
+      ],
+    ],
   ];
   let filter = [0, 0, 0, 0],
     onlyLive = false,
@@ -141,6 +152,11 @@ export function createExperience({
     return [true, minutes <= 60, minutes > 60 && minutes <= 120, minutes > 120][
       filter[2]
     ];
+  }
+  const normalized = (text) => text.toLowerCase().replace(/[\s-]/g, "");
+  function programTerms(p) {
+    const plan = plans[sessionMap.indexOf(p.id)];
+    return [p.name, p.sub, plan?.name, plan?.title, plan?.code].join(" ");
   }
   function matchRoom(p) {
     const [loc, theme, , n] = filter;
@@ -162,15 +178,9 @@ export function createExperience({
       p.intro,
       ...p.kit,
       ...p.themes.map((t) => themes[t]),
-      ...ok.map((z) => z.name + " " + z.sub),
-    ]
-      .join("")
-      .toLowerCase()
-      .replaceAll(" ", "");
-    return (
-      ok.length > 0 &&
-      text.includes(keyword.trim().toLowerCase().replaceAll(" ", ""))
-    );
+      ...ok.map(programTerms),
+    ].join(" ");
+    return ok.length > 0 && normalized(text).includes(normalized(keyword));
   }
   function cards(list, fn) {
     return `<div class="rt-grid">${list.map(fn).join("")}</div>`;
@@ -191,10 +201,10 @@ export function createExperience({
       .filter(
         (z) => matchesTime(z.minutes) && !(z.id === "krest" && filter[3] === 1),
       );
-    const word = keyword.trim().replaceAll(" ", "");
+    const word = normalized(keyword);
     return (
       (word &&
-        options.find((z) => z.name.replaceAll(" ", "").includes(word))) ||
+        options.find((z) => normalized(programTerms(z)).includes(word))) ||
       options.find((z) => z.theme === filter[1] - 1) ||
       options[0] ||
       prog(p.programs[0])
@@ -216,38 +226,115 @@ export function createExperience({
       won(estimate(session, 0, count))
     );
   }
-  function tile(p) {
-    if (p.partner) {
-      const path = "/spaces/" + encodeURIComponent(p.slug);
-      return (
-        '<article class="rt-card"><a href="' +
-        path +
-        '"><div class="crop">' +
-        (p.photo
-          ? '<img src="' +
-            esc(p.photo) +
-            '" alt="' +
-            esc(p.name) +
-            '" loading="lazy">'
-          : '<img src="/brand/symbol-coral.svg" class="rt-missing" alt="">') +
-        '<span class="flag direct">입점 공간</span></div><div class="meta">' +
-        esc(p.region) +
-        " · 최대 " +
-        Number(p.max) +
-        "인</div><h3>" +
-        esc(p.name) +
-        "</h3><p>" +
-        esc(p.intro) +
-        '</p><div class="price">이용권과 요금 보기</div></a></article>'
-      );
+  // Only use published inventory. No private contact or availability data is sent to cards.
+  function partnerOffers(p) {
+    const query = normalized(keyword);
+    const venue = normalized(
+      [
+        p.name,
+        p.region,
+        p.district,
+        p.intro,
+        ...p.themes.map((i) => themes[i]),
+      ].join(" "),
+    );
+    return p.sessions.filter(
+      (s) =>
+        matchesTime(s.minutes) &&
+        s.max >= filter[3] &&
+        (venue.includes(query) ||
+          normalized(s.name + " " + s.code).includes(query)),
+    );
+  }
+  function partnerCard(p) {
+    const offers = partnerOffers(p);
+    const people = filter[3];
+    const total = (s) =>
+      s.pp
+        ? s.weekday * (people || 1)
+        : s.weekday + Math.max(0, people - s.base) * s.extra;
+    const offer =
+      offers
+        .filter((s) => s.weekday > 0)
+        .sort((a, b) => total(a) - total(b))[0] || offers[0];
+    let price = "이용권과 요금 보기";
+    if (offer?.weekday > 0) {
+      const count = people || (offer.pp ? 1 : offer.base);
+      price =
+        interval(offer.minutes) +
+        " · 평일 " +
+        count +
+        "인 " +
+        won(total(offer));
     }
-    const sceneId = p.images[0];
-    return `<article class="rt-card">
-  <a href="${p.live ? livePath() : "/inspiration/" + p.id}"><div class="crop ${p.id}">${img(sceneId, p.name)}<span class="flag ${p.live ? "direct" : ""}">${p.live ? "직영점" : "공간 예시"}</span></div>
-  <div class="meta">${p.region} ${p.area} <i></i> ${p.kind}</div>
-  <h3>${p.name}</h3><p>${p.intro}</p>
-  <div class="price">${p.live ? venueRate(p) : prog(p.programs[0]).name + " <i></i> " + prog(p.programs[0]).minutes + "분"}</div></a>
-  ${saveBtn("space/" + p.id)}</article>`;
+    const query = new URLSearchParams();
+    if (offer) query.set("session", offer.code);
+    if (people) query.set("people", String(people));
+    const slug = encodeURIComponent(p.slug);
+    return {
+      path: "/spaces/" + slug + (query.size ? "?" + query : ""),
+      key: "partner/" + slug,
+      images: p.photos,
+      label: "입점 공간",
+      price,
+      location: p.district || p.region,
+      kind: "최대 " + p.max + "인",
+    };
+  }
+  function tile(p) {
+    const card = p.partner
+      ? partnerCard(p)
+      : {
+          path: p.live ? livePath() : "/inspiration/" + p.id,
+          key: "space/" + p.id,
+          images: p.images.slice(0, 4).map(asset),
+          label: p.live ? "직영점" : "공간 예시",
+          location: p.region + " " + p.area,
+          kind: p.kind,
+          price: p.live
+            ? venueRate(p)
+            : prog(p.programs[0]).name +
+              " · " +
+              interval(prog(p.programs[0]).minutes),
+        };
+    const { images, key, label } = card;
+    const name = esc(p.name);
+    const controls =
+      images.length < 2
+        ? ""
+        : `
+      <div class="card-photos" data-pictures="${esc(JSON.stringify(images))}">
+        <button type="button" data-turn="-1" aria-label="${name} 이전 사진">${icon("next")}</button>
+        <div class="card-dots" aria-hidden="true">${images.map((_, i) => `<span class="${i ? "" : "lit"}"></span>`).join("")}</div>
+        <button type="button" data-turn="1" aria-label="${name} 다음 사진">${icon("next")}</button>
+        <span class="sr-only" aria-live="polite"></span>
+      </div>`;
+    return `<article class="rt-card venue">
+      <a href="${esc(card.path)}">
+        <div class="crop ${p.partner ? "" : p.id}">
+          <img src="${esc(images[0] || "/brand/symbol-teal.svg")}" class="${images.length ? "venue-photo" : "rt-missing"}" alt="${name}" loading="lazy">
+          <span class="flag ${p.live ? "direct" : ""}">${label}</span>
+        </div>
+        <div class="meta">${esc(card.location)} <i></i> ${esc(card.kind)}</div>
+        <h3>${name}</h3><p>${esc(p.intro)}</p>
+        <div class="price">${esc(card.price)}</div>
+      </a>
+      ${controls}${saveBtn(key)}
+    </article>`;
+  }
+  function turnPhoto(button) {
+    const group = button.closest(".card-photos");
+    const photos = JSON.parse(group.dataset.pictures);
+    const dots = all(".card-dots span", group);
+    const current = dots.findIndex((el) => el.classList.contains("lit"));
+    const next =
+      (current + Number(button.dataset.turn) + photos.length) % photos.length;
+    const image = q(".venue-photo", group.closest(".venue"));
+    image.src = photos[next];
+    dots[current].classList.remove("lit");
+    dots[next].classList.add("lit");
+    q(".sr-only", group).textContent =
+      image.alt + " 사진 " + (next + 1) + " / " + photos.length;
   }
   function programCard(p) {
     return `<article class="rt-card">
@@ -273,12 +360,9 @@ export function createExperience({
     const real = partners.filter(
       (r) => !tabFilter || r.themes.includes(tabFilter - 1),
     );
-    return real.length
-      ? [room("sinchon"), ...real, ...choices.filter((r) => !r.live)].slice(
-          0,
-          3,
-        )
-      : choices;
+    // Keep the flagship visible in every relevant category, even before the first partner joins.
+    const examples = choices.filter((r) => !r.live);
+    return [room("sinchon"), ...real, ...examples].slice(0, 3);
   }
   const selectedPrograms = () =>
     programs.filter((p) => !tabFilter || p.theme === tabFilter - 1);
@@ -354,7 +438,7 @@ export function createExperience({
     ],
   ];
   const matchCall = () =>
-    `<aside class="match-call"><img src="/brand/symbol-coral.svg" alt=""><div><h3>오늘은 어떻게 쉬고 싶나요?</h3><p>마음이 가는 장면을 고르면 어울리는 프로그램을 추천해 드려요.</p></div><a class="rt-btn border" href="/match">나의 쉼 찾기</a></aside>`;
+    `<aside class="match-call"><img src="/brand/symbol-teal.svg" alt=""><div><h3>오늘은 어떻게 쉬고 싶나요?</h3><p>마음이 가는 장면을 고르면 어울리는 프로그램을 추천해 드려요.</p></div><a class="rt-btn border" href="/match">나의 쉼 찾기</a></aside>`;
   function matchPage() {
     const mood = choices.find(([id]) => id === slug);
     const list = mood
@@ -376,7 +460,7 @@ export function createExperience({
     return `${slides()}<div class="search-wrap">${searchbox()}</div>
  <section class="shell recommendations">
   <div class="heading"><h2>오늘의 추천 공간</h2>${tabs()}<a class="under" href="/explore">전체 보기</a></div>
-  <div id="collection">${cards(selectedSpaces(), tile)}</div><div class="explainer">‘공간 예시’는 레스텔이 호스트에게 제안하는 공간과 프로그램입니다. 실제 예약은 운영 중인 공간에서만 받습니다.</div>
+  <div id="collection">${cards(selectedSpaces(), tile)}</div><div class="explainer">예약은 직영점과 입점 공간에서만 가능해요. ‘공간 예시’는 레스텔이 호스트와 함께 만들고 싶은 공간입니다.</div>
  </section>
  <section class="shell rt-section ruled">${heading("공간마다 다른 쉼 프로그램", "programs")}${cards([prog("tea"), prog("record"), prog("leaf")], programCard)}${matchCall()}</section>
  ${feature()}<section class="shell rt-section">${heading("레스텔 저널", "journal")}${cards(articles, articleCard)}</section><section class="origin"><div class="shell"><div class="over">REST + TEL</div><h2>쉬러 가는 곳에도<br>이름이 생겼습니다.</h2><p>호텔, 모텔, 호스텔. 그 옆에 우리가 더하고 싶은 이름, 레스텔.</p><div class="acts"><a href="/about" class="under">브랜드 소개</a><a href="/greeting" class="under">대표 인사말</a></div></div></section>${hostLink()}`;
@@ -388,19 +472,16 @@ export function createExperience({
         (!filter[0] || fields[0][2][filter[0]] === p.region) &&
         (!filter[1] || p.themes.includes(filter[1] - 1)) &&
         (!filter[3] || filter[3] <= p.max) &&
-        p.sessions.some(([n, max]) => matchesTime(n) && max >= filter[3]) &&
-        [p.name, p.region, p.intro, ...p.themes.map((i) => themes[i])]
-          .join("")
-          .toLowerCase()
-          .replaceAll(" ", "")
-          .includes(keyword.toLowerCase().replaceAll(" ", "")),
+        partnerOffers(p).length > 0,
     );
     const filtered = [
       ...matches.filter((r) => r.live),
       ...listed,
       ...matches.filter((r) => !r.live),
     ];
-    return `<div class="result-line"><h2>공간 ${filtered.length}곳</h2><span>예약 요청 가능 ${filtered.filter((x) => x.live).length}곳</span>
+    const liveCount = filtered.filter((x) => x.live).length;
+    const sampleCount = filtered.length - liveCount;
+    return `<div class="result-line"><h2>운영 공간 ${liveCount}곳</h2>${sampleCount ? `<span>공간 예시 ${sampleCount}곳</span>` : ""}
   <label class="switch"><input type="checkbox" id="onlyLive" ${onlyLive ? "checked" : ""}>예약 가능한 곳만</label></div>
   ${filtered.length ? cards(filtered, tile) : empty("조건에 맞는 공간이 없어요.", "다른 테마나 지역을 선택해 보세요.", '<button class="rt-btn" data-reset>조건 초기화</button>')}`;
   }
@@ -417,7 +498,7 @@ export function createExperience({
   }
   function spacesPage() {
     loadQuery();
-    return `<section class="shell page">${caption("Explore spaces", "공간 찾기", "지금 예약할 수 있는 곳과 앞으로 만나고 싶은 공간을 함께 소개합니다. ‘공간 예시’는 예약을 받지 않습니다.")}
+    return `<section class="shell page">${caption("Explore spaces", "공간 찾기", "어디에서, 어떻게 쉬고 싶으세요? 직영점과 입점 공간에서 예약을 요청할 수 있어요. ‘공간 예시’는 예약을 받지 않습니다.")}
  ${searchbox()}<form id="words"><label>${icon("search")}<input type="search" maxlength="45" aria-label="공간 또는 프로그램 검색" value="${esc(keyword)}" placeholder="공간, 동네, 프로그램 이름으로 검색"></label><button class="under" type="button" data-reset>초기화</button></form>
  <div id="results">${results()}</div><a class="rt-btn border more" href="/spaces">운영 중인 공간 전체 보기</a></section>${hostLink()}`;
   }
@@ -488,17 +569,26 @@ export function createExperience({
  <div class="rt-section ruled">${heading("소리와 함께하는 프로그램", "programs")}${cards([prog("listen"), prog("ocean"), prog("read")], programCard)}</div></section>`;
   }
   function shelf() {
+    const catalog = [...places, ...partners];
+    const isSaved = (p) =>
+      saved.includes(
+        p.partner ? "partner/" + encodeURIComponent(p.slug) : "space/" + p.id,
+      );
     let shelves = [
-      ["space", "공간", places, tile],
+      ["space", "공간", catalog, tile],
       ["program", "프로그램", programs, programCard],
       ["read", "저널", articles, articleCard],
     ];
     return `<section class="shell page shelf">${caption("My collection", "저장한 목록", "하트를 누른 공간과 프로그램, 글이 이 브라우저에 보관됩니다.")}${
-      saved.length
+      catalog.some(isSaved) ||
+      programs.some((p) => saved.includes("program/" + p.id)) ||
+      articles.some((a) => saved.includes("read/" + a[0]))
         ? shelves
             .map(([kind, title, list, fn]) => {
               let entries = list.filter((p) =>
-                saved.includes(kind + "/" + (p.id || p[0])),
+                kind === "space"
+                  ? isSaved(p)
+                  : saved.includes(kind + "/" + (p.id || p[0])),
               );
               return entries.length
                 ? "<h2>" + title + "</h2>" + cards(entries, fn)
@@ -532,7 +622,7 @@ export function createExperience({
     };
     return screens[route]();
   }
-  function runSearch() {
+  function syncQuery() {
     const f = filter.join(",");
     const query = new URLSearchParams({ f, live: onlyLive ? "1" : "0" });
     if (keyword.trim()) query.set("q", keyword.trim());
@@ -540,7 +630,11 @@ export function createExperience({
       location.assign("/explore?" + query);
       return;
     }
-    history.replaceState(null, "", "/explore?" + query);
+    history.replaceState(history.state, "", "/explore?" + query);
+  }
+  function runSearch() {
+    syncQuery();
+    if (route !== "spaces") return;
     q(".finder").outerHTML = searchbox();
     q("#words input").value = keyword;
     q("#results").innerHTML = results();
@@ -560,11 +654,22 @@ export function createExperience({
       if (Array.isArray(arr))
         saved = arr.filter(
           (k) =>
-            typeof k === "string" && /^(space|program|read)\/[a-z]+$/.test(k),
+            typeof k === "string" &&
+            (/^(space|program|read)\/[a-z]+$/.test(k) ||
+              k.startsWith("partner/")),
         );
     } catch {}
 
     if (route === "saved") main.innerHTML = shelf();
+    window.addEventListener("storage", (event) => {
+      if (event.key && event.key !== "restel.collection.2") return;
+      try {
+        const collection = JSON.parse(event.newValue || "[]");
+        saved = Array.isArray(collection) ? collection : [];
+        if (route === "saved") main.innerHTML = shelf();
+        syncSaved();
+      } catch {}
+    });
     if (route === "program" && params.has("pick"))
       main.innerHTML = program(prog(slug));
     if (q(".rt-hero")) gestures(q(".rt-hero"), changeScene);
@@ -577,6 +682,7 @@ export function createExperience({
       };
       input.oninput = () => {
         keyword = input.value;
+        syncQuery();
         q("#results").innerHTML = results();
         syncSaved();
       };
@@ -604,7 +710,7 @@ export function createExperience({
         body = `<div class="options">${ops.map((s, i) => `<button data-choice="${type}:${i}" aria-pressed="${filter[type] === i}">${i === 0 ? ["지역 전체", "모든 테마", "모든 시간", "인원 제한 없음"][type] : s}${i === filter[type] ? icon("tick") : ""}</button>`).join("")}</div>`;
         if (type === 0)
           body +=
-            '<p class="explainer">공간 예시의 지역은 입점을 가정한 설정입니다. 실제 매장을 찾으려면 예약 요청 가능만 선택해 주세요.</p>';
+            '<p class="explainer">공간 예시의 지역은 입점을 가정한 설정입니다. 운영 중인 공간만 보려면 ‘예약 가능한 곳만’을 선택해 주세요.</p>';
       }
       q(".panel-inside").innerHTML =
         `<div class="line"><h2 id="panel-name">${title}</h2>${closeButton}</div>${body}`;
@@ -655,7 +761,11 @@ export function createExperience({
     );
     function book(i) {
       chosen = i;
-      guests = Number(params.get("people")) || filter[3] || 2;
+      const party = Number(params.get("people"));
+      guests =
+        Number.isInteger(party) && party > 0 && party <= 6
+          ? party
+          : filter[3] || 2;
       booking.showModal();
       refresh();
       booking.scrollTop = 0;
@@ -888,6 +998,7 @@ export function createExperience({
       }
       const a = btn.dataset;
       if (btn.matches(".close,.close-done")) btn.closest("dialog").close();
+      else if ("turn" in a) turnPhoto(btn);
       else if ("field" in a) openPanel(+a.field);
       else if ("choice" in a) {
         const [i, v] = a.choice.split(":").map(Number);
