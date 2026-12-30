@@ -78,6 +78,7 @@ const ko = lang === 'ko';
       </div>
       <p>{t.common.notLodging}</p>
       <p>{(pf as any).ux.broker}</p>
+      <p><a href={ko ? 'https://blankgroup.kr/' : 'https://blankgroup.kr/en/'} target="_blank" rel="noopener">{ko ? '주식회사 블랭크 공식 홈페이지' : 'BLANK Inc.'}</a></p>
     </div>
     <script is:inline>
       // 관리자 설정에 입력한 사업자 표시를 하단에 채운다(10분 캐시)
